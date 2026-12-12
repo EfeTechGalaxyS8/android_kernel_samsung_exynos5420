@@ -37,18 +37,16 @@ jobs:
           make -C mkbootimg_tools
           mkdir -p unpacked_boot
           ./mkbootimg_tools/unpackbootimg -i clean_boot.img -o unpacked_boot
-          ls -la unpacked_boot
           ./mkbootimg_tools/mkbootimg \
             --kernel out/arch/arm/boot/zImage \
-            --ramdisk unpacked_boot/clean_boot.img-ramdisk.gz \
-            --dt unpacked_boot/clean_boot.img-dt \
+            --ramdisk unpacked_boot/clean_boot.img-ramdisk \
             --base 0x10000000 \
             --pagesize 2048 \
             --os_version 17.0.0 \
             --os_patch_level 2026-11 \
             --output P600-Custom-boot.img
           echo -n "SEANDROIDENFORCE" >> P600-Custom-boot.img
-          
+
       - name: Upload Flashable boot.img
         uses: actions/upload-artifact@v4
         with:
