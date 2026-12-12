@@ -34,8 +34,9 @@ jobs:
         run: |
           sudo apt-get install -y abootimg
           wget -q https://github.com/tillknuesting/p600-android17-port/releases/download/v0.3-beta3/boot.img -O clean_boot.img
-          cp clean_boot.img P600-Custom-boot.img
-          abootimg -u P600-Custom-boot.img -k out/arch/arm/boot/zImage
+          abootimg -x clean_boot.img
+          sed -i '/bootsize =/d' bootimg.cfg
+          abootimg --create P600-Custom-boot.img -f bootimg.cfg -k out/arch/arm/boot/zImage -r initrd.img
           echo -n "SEANDROIDENFORCE" >> P600-Custom-boot.img
           
       - name: Upload Flashable boot.img
