@@ -19,25 +19,25 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y bc bison build-essential ccache curl flex git libssl-dev libncurses5-dev lzop zip wget python-is-python3
-          git clone --depth=1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9 toolchain
+          git clone --depth=1 https://github.com toolchain
 
-      - name: Compile zImage-dtb for n1awifi (SM-P600)
+      - name: Compile zImage for n1awifi (SM-P600)
         run: |
           export ARCH=arm
           export SUBARCH=arm
           export CROSS_COMPILE=$(pwd)/toolchain/bin/arm-linux-androideabi-
           mkdir -p out
           make O=out lineageos_n1awifi_defconfig
-          make O=out -j$(nproc) zImage dtbs
-          cat out/arch/arm/boot/zImage out/arch/arm/boot/dts/*.dtb > out/arch/arm/boot/zImage-dtb
+          make O=out -j$(nproc) zImage
 
       - name: Package with AnyKernel3
         run: |
-          git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git AnyKernel3
-          cp out/arch/arm/boot/zImage-dtb AnyKernel3/
+          git clone --depth=1 https://github.com AnyKernel3
+          cp out/arch/arm/boot/zImage AnyKernel3/
           cd AnyKernel3
           sed -i 's/do.devicecheck=1/do.devicecheck=0/g' anykernel.sh
-          sed -i 's|BLOCK=/dev/block/platform/omap/omap_hsmmc.0/by-name/boot;|BLOCK=auto;|g' anykernel.sh
+          sed -i 's|BLOCK=.*;|BLOCK=auto;|g' anykernel.sh
+          sed -i 's|IS_SLOT_DEVICE=1;|IS_SLOT_DEVICE=0;|g' anykernel.sh
           zip -r9 ../P600-Custom-Kernel-Fixed.zip * -x .git README.md *placeholder
 
       - name: Upload Flashable Kernel Zip
