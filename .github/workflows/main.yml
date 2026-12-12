@@ -21,7 +21,7 @@ jobs:
           sudo apt-get install -y bc bison build-essential ccache curl flex git libssl-dev libncurses5-dev lzop zip wget python-is-python3
           git clone --depth=1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9 toolchain
 
-       - name: Compile zImage-dtb for n1awifi (SM-P600)
+      - name: Compile zImage-dtb for n1awifi (SM-P600)
         run: |
           export ARCH=arm
           export SUBARCH=arm
