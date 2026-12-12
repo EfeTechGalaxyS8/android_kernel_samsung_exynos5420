@@ -30,18 +30,18 @@ jobs:
           make O=out lineageos_n1awifi_defconfig
           make O=out -j$(nproc) zImage
 
-      - name: Package with AnyKernel3
+      - name: Repack Stock boot.img with Custom zImage
         run: |
-          git clone --depth=1 https://github.com/osm0sis/AnyKernel3.git AnyKernel3
-          cp out/arch/arm/boot/zImage AnyKernel3/
-          cd AnyKernel3
-          sed -i 's/do.devicecheck=1/do.devicecheck=0/g' anykernel.sh
-          sed -i 's|BLOCK=.*;|BLOCK=auto;|g' anykernel.sh
-          sed -i 's|IS_SLOT_DEVICE=1;|IS_SLOT_DEVICE=0;|g' anykernel.sh
-          zip -r9 ../P600-Custom-Kernel-Fixed.zip * -x .git README.md *placeholder
+          wget -q https://github.com/topjohnwu/Magisk/releases/download/v28.1/Magisk-v28.1.apk -O magisk.apk
+          unzip -p magisk.apk lib/x86_64/libmagiskboot.so > magiskboot
+          chmod +x magiskboot
+          ./magiskboot unpack boot.img
+          cp out/arch/arm/boot/zImage kernel
+          ./magiskboot repack boot.img P600-Custom-boot.img
+          echo -n "SEANDROIDENFORCE" >> P600-Custom-boot.img
 
-      - name: Upload Flashable Kernel Zip
+      - name: Upload Flashable boot.img
         uses: actions/upload-artifact@v4
         with:
-          name: P600-Custom-Kernel-Fixed
-          path: P600-Custom-Kernel-Fixed.zip
+          name: P600-Custom-boot
+          path: P600-Custom-boot.img
