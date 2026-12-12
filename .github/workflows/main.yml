@@ -36,8 +36,8 @@ jobs:
           wget -q https://github.com/tillknuesting/p600-android17-port/releases/download/v0.3-beta3/boot.img -O clean_boot.img
           abootimg -x clean_boot.img
           sed -i '/bootsize =/d' bootimg.cfg
-          if [ -f stage2.img ]; then
-            abootimg --create P600-Custom-boot.img -f bootimg.cfg -k out/arch/arm/boot/zImage -r initrd.img -s stage2.img
+          if [ -f second.img ]; then
+            abootimg --create P600-Custom-boot.img -f bootimg.cfg -k out/arch/arm/boot/zImage -r initrd.img -s second.img
           else
             abootimg --create P600-Custom-boot.img -f bootimg.cfg -k out/arch/arm/boot/zImage -r initrd.img
           fi
