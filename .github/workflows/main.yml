@@ -32,15 +32,21 @@ jobs:
 
       - name: Repack Stock boot.img with Custom zImage
         run: |
-          sudo apt-get install -y abootimg
           wget -q https://github.com/tillknuesting/p600-android17-port/releases/download/v0.3-beta3/boot.img -O clean_boot.img
-          abootimg -x clean_boot.img
-          sed -i '/bootsize =/d' bootimg.cfg
-          if [ -f second.img ]; then
-            abootimg --create P600-Custom-boot.img -f bootimg.cfg -k out/arch/arm/boot/zImage -r initrd.img -s second.img
-          else
-            abootimg --create P600-Custom-boot.img -f bootimg.cfg -k out/arch/arm/boot/zImage -r initrd.img
-          fi
+          git clone --depth=1 https://github.com/osm0sis/mkbootimg.git mkbootimg_tools
+          make -C mkbootimg_tools
+          mkdir -p unpacked_boot
+          ./mkbootimg_tools/unpackbootimg -i clean_boot.img -o unpacked_boot
+          ls -la unpacked_boot
+          ./mkbootimg_tools/mkbootimg \
+            --kernel out/arch/arm/boot/zImage \
+            --ramdisk unpacked_boot/clean_boot.img-ramdisk.gz \
+            --dt unpacked_boot/clean_boot.img-dt \
+            --base 0x10000000 \
+            --pagesize 2048 \
+            --os_version 17.0.0 \
+            --os_patch_level 2026-11 \
+            --output P600-Custom-boot.img
           echo -n "SEANDROIDENFORCE" >> P600-Custom-boot.img
           
       - name: Upload Flashable boot.img
