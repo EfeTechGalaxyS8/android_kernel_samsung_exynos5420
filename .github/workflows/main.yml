@@ -37,7 +37,7 @@ jobs:
           chmod +x magiskboot
           ./magiskboot unpack boot.img
           cp out/arch/arm/boot/zImage kernel
-          ./magiskboot repack boot.img P600-Custom-boot.img
+          ./magiskboot repack -n boot.img P600-Custom-boot.img
           echo -n "SEANDROIDENFORCE" >> P600-Custom-boot.img
 
       - name: Upload Flashable boot.img
