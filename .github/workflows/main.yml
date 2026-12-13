@@ -18,7 +18,7 @@ jobs:
       - name: Install Build Dependencies & GCC 4.9 Toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential ccache curl flex git libssl-dev libncurses5-dev lzop zip wget python-is-python3
+          sudo apt-get install -y bc bison build-essential ccache curl flex git libssl-dev libncurses5-dev lzop zip wget python-is-python3 abootimg
           git clone --depth=1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9 toolchain
 
       - name: Compile zImage for n1awifi (SM-P600)
@@ -26,9 +26,8 @@ jobs:
           export ARCH=arm
           export SUBARCH=arm
           export CROSS_COMPILE=$(pwd)/toolchain/bin/arm-linux-androideabi-
-          wget -q https://github.com/tillknuesting/p600-android17-port/releases/download/v0.3-beta3/boot.img -O clean_boot.img
           mkdir -p out
-          if ./scripts/extract-ikconfig clean_boot.img > out/.config 2>/dev/null && [ -s out/.config ]; then
+          if ./scripts/extract-ikconfig magisk_boot.img > out/.config 2>/dev/null && [ -s out/.config ]; then
             echo "Extracted stock Android 17 kernel config!"
             yes "" | make O=out oldconfig
           else
@@ -37,29 +36,10 @@ jobs:
           fi
           make O=out -j$(nproc) zImage
 
-      - name: Repack Stock boot.img with Custom zImage
+      - name: Repack Magisk boot.img with Custom zImage
         run: |
-          git clone --depth=1 https://github.com/osm0sis/mkbootimg.git mkbootimg_tools
-          make -C mkbootimg_tools
-          mkdir -p unpacked_boot
-          ./mkbootimg_tools/unpackbootimg -i clean_boot.img -o unpacked_boot
-          DT_ARG=""
-          if [ -s unpacked_boot/clean_boot.img-dt ]; then
-            DT_ARG="--dt unpacked_boot/clean_boot.img-dt"
-          fi
-          ./mkbootimg_tools/mkbootimg \
-            --kernel out/arch/arm/boot/zImage \
-            --ramdisk unpacked_boot/clean_boot.img-ramdisk \
-            $DT_ARG \
-            --cmdline "$(cat unpacked_boot/clean_boot.img-cmdline)" \
-            --base 0x$(cat unpacked_boot/clean_boot.img-base) \
-            --pagesize $(cat unpacked_boot/clean_boot.img-pagesize) \
-            --kernel_offset 0x$(cat unpacked_boot/clean_boot.img-kernel_offset) \
-            --ramdisk_offset 0x$(cat unpacked_boot/clean_boot.img-ramdisk_offset) \
-            --tags_offset 0x$(cat unpacked_boot/clean_boot.img-tags_offset) \
-            --os_version 17.0.0 \
-            --os_patch_level 2026-11 \
-            --output P600-Custom-boot.img
+          cp magisk_boot.img P600-Custom-boot.img
+          abootimg -u P600-Custom-boot.img -k out/arch/arm/boot/zImage
           echo -n "SEANDROIDENFORCE" >> P600-Custom-boot.img
 
       - name: Upload Flashable boot.img
