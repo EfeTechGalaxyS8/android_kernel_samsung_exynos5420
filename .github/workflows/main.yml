@@ -18,7 +18,7 @@ jobs:
       - name: Install Build Dependencies & GCC 4.9 Toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential ccache curl flex git libssl-dev libncurses5-dev lzop zip wget python-is-python3
+          sudo apt-get install -y bc bison build-essential ccache curl flex git libssl-dev libncurses5-dev lzop zip wget python-is-python3 abootimg
           git clone --depth=1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9 toolchain
 
       - name: Compile zImage for n1awifi (SM-P600)
@@ -39,12 +39,8 @@ jobs:
 
       - name: Repack Stock boot.img with Custom zImage
         run: |
-          wget -q https://github.com/topjohnwu/Magisk/releases/download/v31.1/Magisk-v31.1.apk -O magisk.apk
-          unzip -p magisk.apk lib/x86_64/libmagiskboot.so > magiskboot
-          chmod +x magiskboot
-          ./magiskboot unpack clean_boot.img
-          cp out/arch/arm/boot/zImage kernel
-          ./magiskboot repack clean_boot.img P600-Custom-boot.img
+          cp clean_boot.img P600-Custom-boot.img
+          abootimg -u P600-Custom-boot.img -k out/arch/arm/boot/zImage
           echo -n "SEANDROIDENFORCE" >> P600-Custom-boot.img
 
       - name: Upload Flashable boot.img
