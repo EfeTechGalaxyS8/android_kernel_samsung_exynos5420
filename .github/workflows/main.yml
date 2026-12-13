@@ -26,8 +26,15 @@ jobs:
           export ARCH=arm
           export SUBARCH=arm
           export CROSS_COMPILE=$(pwd)/toolchain/bin/arm-linux-androideabi-
+          wget -q https://github.com/tillknuesting/p600-android17-port/releases/download/v0.3-beta3/boot.img -O clean_boot.img
           mkdir -p out
-          make O=out lineageos_n1awifi_defconfig
+          if ./scripts/extract-ikconfig clean_boot.img > out/.config 2>/dev/null && [ -s out/.config ]; then
+            echo "Extracted stock Android 17 kernel config!"
+            make O=out olddefconfig
+          else
+            echo "Fallback to lineageos_n1awifi_defconfig"
+            make O=out lineageos_n1awifi_defconfig
+          fi
           make O=out -j$(nproc) zImage
 
       - name: Repack Stock boot.img with Custom zImage
