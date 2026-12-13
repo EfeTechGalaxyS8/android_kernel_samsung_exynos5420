@@ -30,7 +30,7 @@ jobs:
           mkdir -p out
           if ./scripts/extract-ikconfig clean_boot.img > out/.config 2>/dev/null && [ -s out/.config ]; then
             echo "Extracted stock Android 17 kernel config!"
-            make O=out olddefconfig
+            yes "" | make O=out oldconfig
           else
             echo "Fallback to lineageos_n1awifi_defconfig"
             make O=out lineageos_n1awifi_defconfig
