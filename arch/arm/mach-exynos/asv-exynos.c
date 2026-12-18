@@ -25,21 +25,21 @@ static unsigned int race_to_sleep_uv = 12500;
 static unsigned int race_load_thresh = 65;
 static unsigned int gpu_uv_uv = 0;
 static unsigned int mif_uv_uv = 0;
-static uint32_t race_sleep_hits = 0;
+static unsigned int race_sleep_hits = 0;
 
 static struct asv_info *asv_members[MAX_ASV_MEMBERS];
 static LIST_HEAD(asv_list);
 
 void add_asv_member(struct asv_info *exynos_asv_info)
 {
-	if (exynos_asv_info->asv_type < MAX_ASV_MEMBERS)
+	if ((unsigned int)exynos_asv_info->asv_type < MAX_ASV_MEMBERS)
 		asv_members[exynos_asv_info->asv_type] = exynos_asv_info;
 	list_add_tail(&exynos_asv_info->node, &asv_list);
 }
 
 struct asv_info *asv_get(enum asv_type_id target_type)
 {
-	if (likely(target_type < MAX_ASV_MEMBERS))
+	if (likely((unsigned int)target_type < MAX_ASV_MEMBERS))
 		return asv_members[target_type];
 	return NULL;
 }
