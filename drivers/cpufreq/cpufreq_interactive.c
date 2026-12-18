@@ -26,6 +26,8 @@
 
 /* Live GPU utilization exported from Mali r15p0 DVFS handler */
 extern unsigned int efe_gpu_load;
+unsigned int efe_cpu_load;
+EXPORT_SYMBOL(efe_cpu_load);
 
 static int active_count;
 
@@ -327,6 +329,7 @@ static void cpufreq_interactive_timer(unsigned long data)
 	do_div(cputime_speedadj, delta_time);
 	loadadjfreq = (unsigned int)cputime_speedadj * 100;
 	cpu_load = loadadjfreq / pcpu->target_freq;
+	efe_cpu_load = cpu_load;
 	boosted = boost_val || now < boostpulse_endtime;
 	g_load = efe_gpu_load;
 
