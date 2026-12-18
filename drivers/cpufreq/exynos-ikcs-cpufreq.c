@@ -444,7 +444,14 @@ static int exynos_cpufreq_scale(unsigned int target_freq,
 	if (safe_volt)
 		safe_volt = get_limit_voltage(safe_volt);
 
-	volt = get_limit_voltage(volt_table[new_index]);
+		{
+		unsigned int dyn_volt = get_match_volt(
+			cur == CA15 ? ID_ARM : ID_KFC,
+			exynos_info[cur]->freq_table[new_index].frequency);
+		unsigned int base_v = (dyn_volt && dyn_volt < volt_table[new_index]) ?
+			dyn_volt : volt_table[new_index];
+		volt = get_limit_voltage(base_v);
+	}
 
 	/* Update policy current frequency */
 	cpufreq_notify_transition(freqs[cur], CPUFREQ_PRECHANGE);
@@ -865,6 +872,62 @@ out:
 static struct notifier_block exynos_tmu_nb = {
 	.notifier_call = exynos_cpufreq_tmu_notifier,
 };
+static ssize_t show_UV_mV_table(struct kobject *kobj,
+			struct attribute *attr, char *buf)
+{
+	int i, len = 0;
+	struct cpufreq_frequency_table *tbl = exynos_info[CA15]->freq_table;
+	unsigned int *vtbl = exynos_info[CA15]->volt_table;
+
+	for (i = exynos_info[CA15]->max_support_idx;
+	     i <= exynos_info[CA15]->min_support_idx; i++) {
+		if (tbl[i].frequency == CPUFREQ_ENTRY_INVALID)
+			continue;
+		len += sprintf(buf + len, "%umhz: %u mV\n",
+			tbl[i].frequency / 1000, vtbl[i] / 1000);
+	}
+	return len;
+}
+
+static ssize_t store_UV_mV_table(struct kobject *kobj,
+			struct attribute *attr, const char *buf, size_t count)
+{
+	int i, ret, tokens = 0;
+	unsigned int val, idx = 0;
+	const char *p = buf;
+	char word[32];
+	struct cpufreq_frequency_table *tbl = exynos_info[CA15]->freq_table;
+	unsigned int *vtbl = exynos_info[CA15]->volt_table;
+
+	for (i = exynos_info[CA15]->max_support_idx;
+	     i <= exynos_info[CA15]->min_support_idx; i++) {
+		if (tbl[i].frequency != CPUFREQ_ENTRY_INVALID)
+			tokens++;
+	}
+
+	for (i = exynos_info[CA15]->max_support_idx;
+	     i <= exynos_info[CA15]->min_support_idx && idx < tokens; i++) {
+		if (tbl[i].frequency == CPUFREQ_ENTRY_INVALID)
+			continue;
+		while (*p == ' ' || *p == '\t' || *p == '\n')
+			p++;
+		if (!*p)
+			break;
+		ret = sscanf(p, "%31s", word);
+		if (ret != 1)
+			break;
+		p += strlen(word);
+		if (sscanf(word, "%u", &val) == 1) {
+			if (val >= 750 && val <= 1350)
+				vtbl[i] = val * 1000;
+		}
+		idx++;
+	}
+	return count;
+}
+
+static struct global_attr UV_mV_table_attr =
+	__ATTR(UV_mV_table, S_IRUGO | S_IWUSR, show_UV_mV_table, store_UV_mV_table);
 
 static int exynos_cpufreq_cpu_init(struct cpufreq_policy *policy)
 {
@@ -877,6 +940,8 @@ static int exynos_cpufreq_cpu_init(struct cpufreq_policy *policy)
 
 	cpufreq_frequency_table_get_attr(
 		merge_freq_table, policy->cpu);
+	if (policy->cpu == 0)
+		sysfs_create_file(&policy->kobj, &UV_mV_table_attr.attr);
 
 	/* set the transition latency value */
 	policy->cpuinfo.transition_latency = 100000;
