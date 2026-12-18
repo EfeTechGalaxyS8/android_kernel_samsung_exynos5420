@@ -1731,7 +1731,12 @@ int gpu_create_sysfs_file(struct device *dev)
 		GPU_LOG(DVFS_ERROR, DUMMY, 0u, 0u, "couldn't create sysfs file [gpu_status]\n");
 		goto out;
 	}
-efe_gpu_kobj = kobject_create_and_add("gpu", kernel_kobj);
+	efe_gpu_kobj = kobject_create_and_add("gpu", kernel_kobj);
+	if (efe_gpu_kobj) {
+		if (sysfs_create_group(efe_gpu_kobj, &efe_gpu_attr_group))
+			pr_warn("Failed to create /sys/kernel/gpu group\n");
+	}
+
 	return 0;
 out:
 	return -ENOENT;
