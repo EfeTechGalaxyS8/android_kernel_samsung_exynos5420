@@ -118,8 +118,9 @@ enum mif_bus_idx {
 	LV_5,
 	LV_6,
 	LV_7,
-#if !defined(CONFIG_SUPPORT_WQXGA)
 	LV_8,
+#if !defined(CONFIG_SUPPORT_WQXGA)
+	LV_9,
 #endif
 	LV_END,
 };
@@ -132,21 +133,23 @@ struct mif_bus_opp_table {
 };
 
 struct mif_bus_opp_table mif_bus_opp_list[] = {
-	{LV_0, 800000, 1050000, 0},
-	{LV_1, 733000, 1037500, 0},
-	{LV_2, 667000, 1012500, 0},
-	{LV_3, 533000,  937500, 0},
-	{LV_4, 400000,  887500, 0},
-	{LV_5, 266000,  875000, 0},
-	{LV_6, 200000,  875000, 0},
-	{LV_7, 160000,  875000, 0},
+	{LV_0, 933000, 1087500, 0},
+	{LV_1, 800000, 1050000, 0},
+	{LV_2, 733000, 1037500, 0},
+	{LV_3, 667000, 1012500, 0},
+	{LV_4, 533000,  937500, 0},
+	{LV_5, 400000,  887500, 0},
+	{LV_6, 266000,  875000, 0},
+	{LV_7, 200000,  875000, 0},
+	{LV_8, 160000,  875000, 0},
 #if !defined(CONFIG_SUPPORT_WQXGA)
-	{LV_8, 133000,  875000, 0},
+	{LV_9, 133000,  875000, 0},
 #endif
 };
 
 static unsigned int exynos5420_dram_param[][3] = {
 	/* timiningRow, timingData, timingPower */
+	{0x3C6B97D4, 0x3630065C, 0x583E0337},	/* 933Mhz (Safe Stage-1) */
 	{0x345A96D3, 0x3630065C, 0x50380336},	/* 800Mhz */
 	{0x30598651, 0x3630065C, 0x4C340336},	/* 733Mhz */
 	{0x2C4885D0, 0x3630065C, 0x442F0335},	/* 667Mhz */
@@ -400,9 +403,9 @@ static void exynos5_set_spll_timing(void)
 {
 	unsigned int spll_timing_row, spll_timing_data, spll_timing_power;
 
-	spll_timing_row = exynos5420_dram_param[LV_4][0];
-	spll_timing_data = exynos5420_dram_param[LV_4][1];
-	spll_timing_power = exynos5420_dram_param[LV_4][2];
+	spll_timing_row = exynos5420_dram_param[LV_5][0];
+	spll_timing_data = exynos5420_dram_param[LV_5][1];
+	spll_timing_power = exynos5420_dram_param[LV_5][2];
 
 	/* set drex timing parameters for SPLL(400MHz) switching */
 	__raw_writel(spll_timing_row, EXYNOS5_DREXI_0_TIMINGROW1);
@@ -502,15 +505,15 @@ static void exynos5_mif_set_freq(struct busfreq_data_mif *data,
 		}
 	}
 
-	if (target_freq <= mif_bus_opp_list[LV_4].clk && !data->bp_enabled) {
+	if (target_freq <= mif_bus_opp_list[LV_5].clk && !data->bp_enabled) {
 		exynos5_back_pressure_enable(true);
 		data->bp_enabled = true;
 	}
 
 #if defined(CONFIG_SUPPORT_WQXGA)
-	tmp_clk = mif_bus_opp_list[LV_6].clk;
+	tmp_clk = mif_bus_opp_list[LV_7].clk;
 #else
-	tmp_clk = mif_bus_opp_list[LV_5].clk;
+	tmp_clk = mif_bus_opp_list[LV_6].clk;
 #endif
 
 	if (target_freq > tmp_clk && data->changed_timeout) {
@@ -556,9 +559,9 @@ static void exynos5_mif_set_freq(struct busfreq_data_mif *data,
 	clk_disable(data->fout_spll);
 
 #if defined(CONFIG_SUPPORT_WQXGA)
-	tmp_clk = mif_bus_opp_list[LV_6].clk;
+	tmp_clk = mif_bus_opp_list[LV_7].clk;
 #else
-	tmp_clk = mif_bus_opp_list[LV_5].clk;
+	tmp_clk = mif_bus_opp_list[LV_6].clk;
 #endif
 
 	if (target_freq <= tmp_clk && !data->changed_timeout) {
@@ -566,7 +569,7 @@ static void exynos5_mif_set_freq(struct busfreq_data_mif *data,
 		data->changed_timeout = true;
 	}
 
-	if (target_freq > mif_bus_opp_list[LV_4].clk && data->bp_enabled) {
+	if (target_freq > mif_bus_opp_list[LV_5].clk && data->bp_enabled) {
 		exynos5_back_pressure_enable(false);
 		data->bp_enabled = false;
 	}
@@ -1037,7 +1040,7 @@ static int exynos5_bus_mif_tmu_notifier(struct notifier_block *notifier,
 		if (*on < MEM_TH_LV2) {
 			if (pm_qos_request_active(&min_mif_thermal_qos))
 				pm_qos_update_request(&min_mif_thermal_qos,
-							mif_bus_opp_list[LV_5].clk);
+							mif_bus_opp_list[LV_6].clk);
 		}
 
 		__raw_writel(AREF_HOT, EXYNOS5_DREXI_0_TIMINGAREF);
@@ -1049,12 +1052,12 @@ static int exynos5_bus_mif_tmu_notifier(struct notifier_block *notifier,
 		if (*on > MEM_TH_LV2) {
 			if (pm_qos_request_active(&min_mif_thermal_qos))
 				pm_qos_update_request(&min_mif_thermal_qos,
-							mif_bus_opp_list[LV_5].clk);
+							mif_bus_opp_list[LV_6].clk);
 		}
 		break;
 	case MEM_TH_LV3:
 		if (pm_qos_request_active(&min_mif_thermal_qos))
-			pm_qos_update_request(&min_mif_thermal_qos, mif_bus_opp_list[LV_4].clk);
+			pm_qos_update_request(&min_mif_thermal_qos, mif_bus_opp_list[LV_5].clk);
 
 		__raw_writel(AREF_CRITICAL, EXYNOS5_DREXI_0_TIMINGAREF);
 		__raw_writel(AREF_CRITICAL, EXYNOS5_DREXI_1_TIMINGAREF);
