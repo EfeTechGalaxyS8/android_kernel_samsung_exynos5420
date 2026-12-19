@@ -444,14 +444,7 @@ static int exynos_cpufreq_scale(unsigned int target_freq,
 	if (safe_volt)
 		safe_volt = get_limit_voltage(safe_volt);
 
-		{
-		unsigned int dyn_volt = get_match_volt(
-			cur == CA15 ? ID_ARM : ID_KFC,
-			exynos_info[cur]->freq_table[new_index].frequency);
-		unsigned int base_v = (dyn_volt && dyn_volt < volt_table[new_index]) ?
-			dyn_volt : volt_table[new_index];
-		volt = get_limit_voltage(base_v);
-	}
+			volt = get_limit_voltage(volt_table[new_index]);
 
 	/* Update policy current frequency */
 	cpufreq_notify_transition(freqs[cur], CPUFREQ_PRECHANGE);
