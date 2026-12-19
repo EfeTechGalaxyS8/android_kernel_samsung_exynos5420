@@ -1468,90 +1468,6 @@ DEVICE_ATTR(hwcnt_bt_state, S_IRUGO, show_hwcnt_bt_state, NULL);
 DEVICE_ATTR(hwcnt_tripipe, S_IRUGO, show_hwcnt_tripipe, NULL);
 #endif
 DEVICE_ATTR(gpu_status, S_IRUGO, show_gpu_status, NULL);
-/* SmartPack Kernel Manager /sys/kernel/gpu/ Standard Interface */
-static struct kobject *efe_gpu_kobj;
-
-static ssize_t kobj_show_gpu_clock(struct kobject *kobj,
-		struct kobj_attribute *attr, char *buf)
-{
-	if (!pkbdev || !pkbdev->platform_context)
-		return sprintf(buf, "0\n");
-	return show_clock(NULL, NULL, buf);
-}
-
-static ssize_t kobj_show_gpu_freq_table(struct kobject *kobj,
-		struct kobj_attribute *attr, char *buf)
-{
-	if (!pkbdev || !pkbdev->platform_context)
-		return sprintf(buf, "533 480 420 350 266 177\n");
-	return show_dvfs_table(NULL, NULL, buf);
-}
-
-static ssize_t kobj_show_gpu_busy(struct kobject *kobj,
-		struct kobj_attribute *attr, char *buf)
-{
-	if (!pkbdev || !pkbdev->platform_context)
-		return sprintf(buf, "0\n");
-	return show_utilization(NULL, NULL, buf);
-}
-
-#ifdef CONFIG_MALI_DVFS
-static ssize_t kobj_show_gpu_max_clock(struct kobject *kobj,
-		struct kobj_attribute *attr, char *buf)
-{
-	struct exynos_context *platform;
-
-	if (!pkbdev || !pkbdev->platform_context)
-		return sprintf(buf, "533\n");
-	platform = (struct exynos_context *)pkbdev->platform_context;
-	return sprintf(buf, "%d\n", platform->max_lock > 0 ?
-			platform->max_lock : platform->gpu_max_clock);
-}
-
-static ssize_t kobj_store_gpu_max_clock(struct kobject *kobj,
-		struct kobj_attribute *attr, const char *buf, size_t count)
-{
-	if (!pkbdev || !pkbdev->platform_context)
-		return -ENODEV;
-	return set_max_lock_dvfs(NULL, NULL, buf, count);
-}
-
-static ssize_t kobj_show_gpu_min_clock(struct kobject *kobj,
-		struct kobj_attribute *attr, char *buf)
-{
-	struct exynos_context *platform;
-
-	if (!pkbdev || !pkbdev->platform_context)
-		return sprintf(buf, "177\n");
-	platform = (struct exynos_context *)pkbdev->platform_context;
-	return sprintf(buf, "%d\n", platform->min_lock > 0 ?
-			platform->min_lock : platform->gpu_min_clock);
-}
-
-static ssize_t kobj_store_gpu_min_clock(struct kobject *kobj,
-		struct kobj_attribute *attr, const char *buf, size_t count)
-{
-	if (!pkbdev || !pkbdev->platform_context)
-		return -ENODEV;
-	return set_min_lock_dvfs(NULL, NULL, buf, count);
-}
-
-static ssize_t kobj_show_gpu_governor(struct kobject *kobj,
-		struct kobj_attribute *attr, char *buf)
-{
-	if (!pkbdev || !pkbdev->platform_context)
-		return sprintf(buf, "Interactive\n");
-	return show_governor(NULL, NULL, buf);
-}
-
-static ssize_t kobj_store_gpu_governor(struct kobject *kobj,
-		struct kobj_attribute *attr, const char *buf, size_t count)
-{
-	if (!pkbdev || !pkbdev->platform_context)
-		return -ENODEV;
-	return set_governor(NULL, NULL, buf, count);
-}
-
 
 static struct kobj_attribute gpu_max_clock_attr =
 	__ATTR(gpu_max_clock, S_IRUGO | S_IWUSR, kobj_show_gpu_max_clock, kobj_store_gpu_max_clock);
@@ -1568,20 +1484,8 @@ static struct kobj_attribute gpu_freq_table_attr =
 static struct kobj_attribute gpu_busy_attr =
 	__ATTR(gpu_busy, S_IRUGO, kobj_show_gpu_busy, NULL);
 
-static struct attribute *efe_gpu_attrs[] = {
-	&gpu_clock_attr.attr,
-	&gpu_freq_table_attr.attr,
-	&gpu_busy_attr.attr,
-#ifdef CONFIG_MALI_DVFS
-	&gpu_max_clock_attr.attr,
-	&gpu_min_clock_attr.attr,
-	&gpu_governor_attr.attr,
 #endif
 	NULL,
-};
-
-static struct attribute_group efe_gpu_attr_group = {
-	.attrs = efe_gpu_attrs,
 };
 
 int gpu_create_sysfs_file(struct device *dev)
@@ -1805,8 +1709,4 @@ void gpu_remove_sysfs_file(struct device *dev)
 	device_remove_file(dev, &dev_attr_hwcnt_tripipe);
 #endif
 	device_remove_file(dev, &dev_attr_gpu_status);
-	if (efe_gpu_kobj) {
-		sysfs_remove_group(efe_gpu_kobj, &efe_gpu_attr_group);
-		kobject_put(efe_gpu_kobj);
-	}
 }
