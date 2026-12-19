@@ -877,10 +877,6 @@ static int exynos_cpufreq_cpu_init(struct cpufreq_policy *policy)
 
 	cpufreq_frequency_table_get_attr(
 		merge_freq_table, policy->cpu);
-		if (policy->cpu == 0) {
-		if (sysfs_create_file(&policy->kobj, &UV_mV_table_attr.attr))
-			pr_warn("Failed to create UV_mV_table sysfs\n");
-	}
 
 	/* set the transition latency value */
 	policy->cpuinfo.transition_latency = 100000;
