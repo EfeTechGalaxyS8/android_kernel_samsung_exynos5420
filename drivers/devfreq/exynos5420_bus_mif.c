@@ -133,7 +133,7 @@ struct mif_bus_opp_table {
 };
 
 struct mif_bus_opp_table mif_bus_opp_list[] = {
-	{LV_0, 933000, 1087500, 0},
+	{LV_0, 933000, 1100000, 0},
 	{LV_1, 800000, 1050000, 0},
 	{LV_2, 733000, 1037500, 0},
 	{LV_3, 667000, 1012500, 0},
@@ -734,6 +734,8 @@ static int exynos5420_mif_table(struct busfreq_data_mif *data)
 
 		if (!asv_volt)
 			asv_volt = mif_bus_opp_list[i].volt;
+if (mif_bus_opp_list[i].clk == 933000 && asv_volt < 1100000)
+			asv_volt = 1100000;
 
 		pr_info("MIF %luKhz ASV is %duV\n", mif_bus_opp_list[i].clk, asv_volt);
 
