@@ -1786,9 +1786,8 @@ void gpu_remove_sysfs_file(struct device *dev)
 	device_remove_file(dev, &dev_attr_hwcnt_tripipe);
 #endif
 	device_remove_file(dev, &dev_attr_gpu_status);
-if (efe_gpu_kobj) {
-	sysfs_remove_group(efe_gpu_kobj, &efe_gpu_attr_group);
-	kobject_put(efe_gpu_kobj);
+	if (efe_gpu_kobj) {
+		sysfs_remove_group(efe_gpu_kobj, &efe_gpu_attr_group);
+		kobject_put(efe_gpu_kobj);
+	}
 }
-
-
