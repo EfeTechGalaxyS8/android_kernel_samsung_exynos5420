@@ -21,6 +21,14 @@ config IOSCHED_DEADLINE
 	  a new point in the service tree and doing a batch of IO from there
 	  in case of expiry.
 
+config IOSCHED_EFEDEADLINE
+	tristate "EfeDeadline I/O scheduler"
+	default y
+	---help---
+	  EfeDeadline is a flash/eMMC optimized I/O scheduler integrated with
+	  EfeThermal and EfeGOV, featuring sync read prioritization and NAND
+	  wear-reducing write coalescing.
+
 config IOSCHED_CFQ
 	tristate "CFQ I/O scheduler"
 	# If BLK_CGROUP is a module, CFQ has to be built as module.
@@ -67,13 +75,16 @@ config CGROUP_BFQIO
 
 choice
 	prompt "Default I/O scheduler"
-	default DEFAULT_CFQ
+	default DEFAULT_EFEDEADLINE
 	help
 	  Select the I/O scheduler which will be used by default for all
 	  block devices.
 
 	config DEFAULT_DEADLINE
 		bool "Deadline" if IOSCHED_DEADLINE=y
+
+	config DEFAULT_EFEDEADLINE
+		bool "EfeDeadline" if IOSCHED_EFEDEADLINE=y
 
 	config DEFAULT_CFQ
 		bool "CFQ" if IOSCHED_CFQ=y
@@ -96,6 +107,7 @@ endchoice
 config DEFAULT_IOSCHED
 	string
 	default "deadline" if DEFAULT_DEADLINE
+	default "efedeadline" if DEFAULT_EFEDEADLINE
 	default "cfq" if DEFAULT_CFQ
 	default "bfq" if DEFAULT_BFQ
 	default "noop" if DEFAULT_NOOP
