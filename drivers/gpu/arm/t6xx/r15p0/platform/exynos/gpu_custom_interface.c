@@ -1467,25 +1467,6 @@ DEVICE_ATTR(hwcnt_gpr, S_IRUGO|S_IWUSR, show_hwcnt_gpr, set_hwcnt_gpr);
 DEVICE_ATTR(hwcnt_bt_state, S_IRUGO, show_hwcnt_bt_state, NULL);
 DEVICE_ATTR(hwcnt_tripipe, S_IRUGO, show_hwcnt_tripipe, NULL);
 #endif
-DEVICE_ATTR(gpu_status, S_IRUGO, show_gpu_status, NULL);
-
-static struct kobj_attribute gpu_max_clock_attr =
-	__ATTR(gpu_max_clock, S_IRUGO | S_IWUSR, kobj_show_gpu_max_clock, kobj_store_gpu_max_clock);
-static struct kobj_attribute gpu_min_clock_attr =
-	__ATTR(gpu_min_clock, S_IRUGO | S_IWUSR, kobj_show_gpu_min_clock, kobj_store_gpu_min_clock);
-static struct kobj_attribute gpu_governor_attr =
-	__ATTR(gpu_governor, S_IRUGO | S_IWUSR, kobj_show_gpu_governor, kobj_store_gpu_governor);
-#endif
-
-static struct kobj_attribute gpu_clock_attr =
-	__ATTR(gpu_clock, S_IRUGO, kobj_show_gpu_clock, NULL);
-static struct kobj_attribute gpu_freq_table_attr =
-	__ATTR(gpu_freq_table, S_IRUGO, kobj_show_gpu_freq_table, NULL);
-static struct kobj_attribute gpu_busy_attr =
-	__ATTR(gpu_busy, S_IRUGO, kobj_show_gpu_busy, NULL);
-
-#endif
-	NULL,
 };
 
 int gpu_create_sysfs_file(struct device *dev)
@@ -1653,11 +1634,6 @@ int gpu_create_sysfs_file(struct device *dev)
 	if (device_create_file(dev, &dev_attr_gpu_status)) {
 		GPU_LOG(DVFS_ERROR, DUMMY, 0u, 0u, "couldn't create sysfs file [gpu_status]\n");
 		goto out;
-	}
-	efe_gpu_kobj = kobject_create_and_add("gpu", kernel_kobj);
-	if (efe_gpu_kobj) {
-		if (sysfs_create_group(efe_gpu_kobj, &efe_gpu_attr_group))
-			pr_warn("Failed to create /sys/kernel/gpu group\n");
 	}
 
 	return 0;
