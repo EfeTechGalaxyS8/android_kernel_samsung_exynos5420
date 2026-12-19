@@ -1467,6 +1467,7 @@ DEVICE_ATTR(hwcnt_gpr, S_IRUGO|S_IWUSR, show_hwcnt_gpr, set_hwcnt_gpr);
 DEVICE_ATTR(hwcnt_bt_state, S_IRUGO, show_hwcnt_bt_state, NULL);
 DEVICE_ATTR(hwcnt_tripipe, S_IRUGO, show_hwcnt_tripipe, NULL);
 #endif
+DEVICE_ATTR(gpu_status, S_IRUGO, show_gpu_status, NULL);
 
 int gpu_create_sysfs_file(struct device *dev)
 {
