@@ -19,7 +19,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y bc bison build-essential ccache curl flex git libssl-dev libncurses5-dev lzop zip wget python-is-python3 abootimg
-          git clone --depth=1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9 toolchain
+          git clone --depth=1 https://github.com toolchain
 
       - name: Compile zImage for n1awifi (SM-P600)
         run: |
@@ -27,13 +27,7 @@ jobs:
           export SUBARCH=arm
           export CROSS_COMPILE=$(pwd)/toolchain/bin/arm-linux-androideabi-
           mkdir -p out
-          if ./scripts/extract-ikconfig magisk_boot.img > out/.config 2>/dev/null && [ -s out/.config ]; then
-            echo "Extracted stock Android 17 kernel config!"
-            yes "" | make O=out oldconfig
-          else
-            echo "Fallback to lineageos_n1awifi_defconfig"
-            make O=out lineageos_n1awifi_defconfig
-          fi
+          make O=out lineageos_n1awifi_defconfig
           make O=out -j$(nproc) zImage
 
       - name: Repack Magisk boot.img with Custom zImage
