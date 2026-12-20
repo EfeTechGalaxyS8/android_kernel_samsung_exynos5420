@@ -1,6 +1,6 @@
 /*
  * Copyright (c) 2012 Samsung Electronics Co., Ltd.
- *              htt://www.samsung.com
+ *              htt://https://samsung.com
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License version 2 as
@@ -129,8 +129,10 @@ static int get_cci_snoop_status(unsigned int cluster_id)
 	if (!cci_enabled)
 		return 0;
 
-	if (samsung_rev() < EXYNOS5410_REV_1_0)
-		cluster_id ^= 1;
+	if (soc_is_exynos5410()) {
+		if (samsung_rev() < EXYNOS5410_REV_1_0)
+			cluster_id ^= 1;
+	}
 
 	if (cluster_id)
 		control_reg = CCI_A7_SL_IFACE(cci_base) + SNOOP_CTLR_REG;
@@ -142,12 +144,6 @@ static int get_cci_snoop_status(unsigned int cluster_id)
 
 	return 0;
 }
-
-/*
- * Use our own MPIDR accessors as the generic ones in asm/cputype.h have
- * __attribute_const__ and we don't want the compiler to assume any
- * constness here.
- */
 
 static int read_mpidr(void)
 {
@@ -196,11 +192,6 @@ static struct syscore_ops cci_syscore_ops = {
 };
 
 #ifndef CONFIG_EXYNOS5_CCI
-/*
- * This function is used for checking CCI hw configuration
- * It CCI hw is not disabled, kernel panic is occurred by
- * this function.
- */
 static void cci_check_hw(void)
 {
 	void __iomem *trp_a15_base;
@@ -220,18 +211,14 @@ static void cci_check_hw(void)
 	if (!statprofiler_a15_base)
 		goto out_3;
 
-
-	/* Configure Statfilter */
 	__raw_writel(0x1, statfilter_a15_base + 0x8);
 	__raw_writel(0x3, statfilter_a15_base + 0x20);
 	__raw_writel(0x0, statfilter_a15_base + 0xC);
 	__raw_writel(0x3f, statfilter_a15_base + 0x14);
 
-	/* Configure StatProfile */
 	__raw_writel(0x0, statprofiler_a15_base + 0xC);
 	__raw_writel(0x0, statprofiler_a15_base + 0x2C);
 
-	/* Configure Probe */
 	__raw_writel(0x0, trp_a15_base + 0x24);
 	__raw_writel(0x20, trp_a15_base + 0x138);
 	__raw_writel(0x3, trp_a15_base + 0x13C);
@@ -242,15 +229,12 @@ static void cci_check_hw(void)
 
 	__raw_writel(0x1, statprofiler_a15_base + 0x8);
 
-	/* Make term before reading counter */
 	flush_cache_all();
 
 	tmp = __raw_readl(trp_a15_base + 0x140);
 
-	/* Disable */
 	__raw_writel(0x0, trp_a15_base + 0x8);
 	__raw_writel(0x0, trp_a15_base + 0xC);
-
 
 	if (!tmp) {
 		pr_err("***** CCI is not disabled, Please check board type *****\n");
@@ -302,7 +286,13 @@ static int __init cci_init(void)
 		goto out_unmap;
 	}
 
+	/* Enable CCI snoops for both A15 (0) and A7 (1) clusters in HMP mode */
+#ifdef CONFIG_BL_SWITCHER
 	enable_cci_snoops(cluster_id);
+#else
+	enable_cci_snoops(0);
+	enable_cci_snoops(1);
+#endif
 
 disabled:
 	register_syscore_ops(&cci_syscore_ops);
