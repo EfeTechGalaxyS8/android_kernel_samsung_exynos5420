@@ -12,6 +12,8 @@
 #ifndef ASM_BL_SWITCHER_H
 #define ASM_BL_SWITCHER_H
 
+#include <linux/notifier.h>
+
 enum switch_event {
        SWITCH_ENTER,
        SWITCH_EXIT,
@@ -19,11 +21,19 @@ enum switch_event {
 
 struct bL_power_ops;
 
+#ifdef CONFIG_BL_SWITCHER
 int __init bL_switcher_init(const struct bL_power_ops *ops);
 void bL_switch_request(unsigned int cpu, unsigned int new_cluster_id);
 int register_bL_swicher_notifier(struct notifier_block *nb);
 int unregister_bL_swicher_notifier(struct notifier_block *nb);
 bool bL_check_auto_switcher_enable(void);
 int bL_cluster_switch_request(unsigned int new_cluster);
+#else
+static inline void bL_switch_request(unsigned int cpu, unsigned int new_cluster_id) { }
+static inline int register_bL_swicher_notifier(struct notifier_block *nb) { return 0; }
+static inline int unregister_bL_swicher_notifier(struct notifier_block *nb) { return 0; }
+static inline bool bL_check_auto_switcher_enable(void) { return false; }
+static inline int bL_cluster_switch_request(unsigned int new_cluster) { return 0; }
+#endif
 
 #endif
