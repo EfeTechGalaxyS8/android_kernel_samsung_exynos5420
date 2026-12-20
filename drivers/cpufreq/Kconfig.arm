@@ -69,6 +69,13 @@ config ARM_EXYNOS_IKS_CPUFREQ
 	  EXYNOS SoCs.
 
 	  If in doubt, say N.
+
+config ARM_EXYNOS_MP_CPUFREQ
+	bool "SAMSUNG EXYNOS SoCs for Multi-Processing (HMP)"
+	depends on ARCH_EXYNOS
+	help
+	  This adds the Multi-Processing CPUFreq driver for Exynos
+	  big.LITTLE SoCs.
 endchoice
 
 choice
