@@ -1,7 +1,7 @@
 /* linux/arch/arm/mach-exynos4/platsmp.c
  *
  * Copyright (c) 2010-2011 Samsung Electronics Co., Ltd.
- *		http://https://samsung.com
+ *		http://samsung.com
  *
  * Cloned from linux/arch/arm/mach-vexpress/platsmp.c
  *
@@ -236,13 +236,18 @@ void __init smp_init_cpus(void)
 		ncores = 2;
 	else if (soc_is_exynos4412() || soc_is_exynos5410())
 		ncores = 4;
-	else if (soc_is_exynos5420())
+	else if (soc_is_exynos5420()) {
 #ifdef CONFIG_BL_SWITCHER
 		ncores = 4;
 #else
+		unsigned int boot_cluster = (read_cpuid_mpidr() >> 8) & 0xf;
 		ncores = 8;
+		for (i = 0; i < 8; i++) {
+			unsigned int cl = (i < 4) ? boot_cluster : !boot_cluster;
+			cpu_logical_map(i) = (cl << 8) | (i & 0x3);
+		}
 #endif
-	else
+	} else
 		ncores = scu_base ? scu_get_core_count(scu_base) : 1;
 
 	/* sanity check */
@@ -251,16 +256,6 @@ void __init smp_init_cpus(void)
 			ncores, nr_cpu_ids);
 		ncores = nr_cpu_ids;
 	}
-
-#if defined(CONFIG_SOC_EXYNOS5420) && !defined(CONFIG_BL_SWITCHER)
-	if (soc_is_exynos5420()) {
-		unsigned int boot_cluster = (read_cpuid_mpidr() >> 8) & 0xf;
-		for (i = 0; i < ncores; i++) {
-			unsigned int cl = (i < 4) ? boot_cluster : !boot_cluster;
-			cpu_logical_map(i) = (cl << 8) | (i & 0x3);
-		}
-	}
-#endif
 
 	for (i = 0; i < ncores; i++)
 		set_cpu_possible(i, true);
