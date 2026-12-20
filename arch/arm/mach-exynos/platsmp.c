@@ -122,9 +122,7 @@ static int exynos_power_up_cpu(unsigned int cpu)
 #ifndef CONFIG_BL_SWITCHER
 	/* Ensure second cluster L2 common power domain is enabled before waking core 4 */
 	if (soc_is_exynos5420() && cpu == 4) {
-		void __iomem *l2_cfg = target_cluster ?
-			EXYNOS54XX_KFC_COMMON_CONFIGURATION :
-			EXYNOS54XX_ARM_COMMON_CONFIGURATION;
+		void __iomem *l2_cfg = EXYNOS_COMMON_CONFIGURATION(target_cluster);
 		if ((__raw_readl(l2_cfg + 0x4) & EXYNOS_CORE_LOCAL_PWR_EN) !=
 		    EXYNOS_CORE_LOCAL_PWR_EN) {
 			__raw_writel(EXYNOS_CORE_LOCAL_PWR_EN, l2_cfg);
