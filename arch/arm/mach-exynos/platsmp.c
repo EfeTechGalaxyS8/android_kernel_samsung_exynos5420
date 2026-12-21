@@ -261,13 +261,6 @@ void __init platform_smp_prepare_cpus(unsigned int max_cpus)
 	if (soc_is_exynos4210() || soc_is_exynos4212() || soc_is_exynos4412())
 		scu_enable(scu_base_addr());
 
-#ifndef CONFIG_BL_SWITCHER
-	if (soc_is_exynos5420()) {
-		__raw_writel(0xff, EXYNOS5410_ARM_INTR_SPREAD_ENABLE);
-		__raw_writel(0xff, EXYNOS5410_ARM_INTR_SPREAD_USE_STANDBYWFI);
-	}
-#endif
-
 	for (i = 1; i < max_cpus; i++) {
 		int pwr_offset = 0;
 
