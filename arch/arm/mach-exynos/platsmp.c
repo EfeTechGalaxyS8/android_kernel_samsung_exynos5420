@@ -112,7 +112,6 @@ static int exynos_power_up_cpu(unsigned int cpu)
 	unsigned int timeout;
 	unsigned int val;
 	void __iomem *power_base;
-	unsigned int boot_cluster = (read_cpuid_mpidr() >> 8) & 0xf;
 	unsigned int target_cluster = (cpu_logical_map(cpu) >> 8) & 0xf;
 
 	power_base = cpu_boot_info[cpu].power_base;
@@ -154,14 +153,15 @@ static int exynos_power_up_cpu(unsigned int cpu)
 		}
 	}
 
-	if (boot_cluster || target_cluster) {
+	/* Only wait EXYNOS_PMU_SPARE2 when waking A15 (cluster 0) from A7; A7 (cluster 1) needs direct SWRESET */
+	if (target_cluster == 0) {
 		while (!__raw_readl(EXYNOS_PMU_SPARE2))
 			udelay(10);
-
 		udelay(10);
-
-		printk(KERN_DEBUG "cpu%d: SWRESET\n", cpu);
-
+		val = ((1 << 20) | (1 << 8)) << (cpu & 0x3);
+		__raw_writel(val, EXYNOS_SWRESET);
+	} else if (soc_is_exynos5420()) {
+		udelay(10);
 		val = ((1 << 20) | (1 << 8)) << (cpu & 0x3);
 		__raw_writel(val, EXYNOS_SWRESET);
 	}
