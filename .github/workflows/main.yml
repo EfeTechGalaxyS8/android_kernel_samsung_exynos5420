@@ -19,7 +19,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y bc bison build-essential ccache curl flex git libssl-dev libncurses5-dev lzop zip wget python-is-python3 abootimg
-          git clone --depth=1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9 toolchain
+          git clone --depth=1 https://github.com toolchain
 
       - name: Compile zImage for n1awifi (SM-P600)
         run: |
@@ -27,7 +27,32 @@ jobs:
           export SUBARCH=arm
           export CROSS_COMPILE=$(pwd)/toolchain/bin/arm-linux-androideabi-
           mkdir -p out
-          make O=out lineageos_n1awifi_defconfig
+          if ./scripts/extract-ikconfig magisk_boot.img > out/.config 2>/dev/null && [ -s out/.config ]; then
+            echo "Extracted working Android 11 kernel config!"
+          else
+            echo "Fallback to lineageos_n1awifi_defconfig"
+            make O=out lineageos_n1awifi_defconfig
+          fi
+
+          # Enjekte edilen 8 Cekirdek HMP + CCI + EfeIO + ION RAM ayarlari
+          ./scripts/config --file out/.config \
+            --set-val CONFIG_NR_CPUS 8 \
+            --disable CONFIG_BL_SWITCHER \
+            --disable CONFIG_BL_SWITCHER_DUMMY_IF \
+            --disable CONFIG_ARM_EXYNOS_IKS_CPUFREQ \
+            --disable CONFIG_ARM_EXYNOS_IKS_CLUSTER \
+            --enable CONFIG_ARM_EXYNOS_MP_CPUFREQ \
+            --enable CONFIG_EXYNOS5_CCI \
+            --disable CONFIG_EXYNOS5_DYNAMIC_CPU_HOTPLUG \
+            --enable CONFIG_IOSCHED_EFEIO \
+            --enable CONFIG_DEFAULT_EFEIO \
+            --set-str CONFIG_DEFAULT_IOSCHED "efeio" \
+            --set-val CONFIG_ION_EXYNOS_DRM_VIDEO_SIZE 16384 \
+            --set-val CONFIG_ION_EXYNOS_DRM_MFC_SH_SIZE 2048 \
+            --set-val CONFIG_ION_EXYNOS_DRM_MEMSIZE_FIMD_VIDEO 16384 \
+            --set-val CONFIG_ION_EXYNOS_DRM_MEMSIZE_MFC_INPUT 4096
+
+          yes "" | make O=out oldconfig
           make O=out -j$(nproc) zImage
 
       - name: Repack Magisk boot.img with Custom zImage
