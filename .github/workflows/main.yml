@@ -51,6 +51,10 @@ jobs:
             --set-val CONFIG_ION_EXYNOS_DRM_MFC_SH_SIZE 2048 \
             --set-val CONFIG_ION_EXYNOS_DRM_MEMSIZE_FIMD_VIDEO 16384 \
             --set-val CONFIG_ION_EXYNOS_DRM_MEMSIZE_MFC_INPUT 4096
+            --set-val CONFIG_PANIC_TIMEOUT 0 \
+            --enable CONFIG_PSTORE \
+            --enable CONFIG_PSTORE_CONSOLE \
+
 
           yes "" | make O=out oldconfig
           make O=out -j$(nproc) zImage
