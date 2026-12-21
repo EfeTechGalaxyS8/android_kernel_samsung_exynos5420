@@ -32,6 +32,7 @@
 #include <mach/smc.h>
 
 #include <plat/cpu.h>
+#include <plat/cci.h>
 #ifdef CONFIG_WATCHDOG
 #include <plat/regs-watchdog.h>
 #endif
@@ -119,7 +120,7 @@ static int exynos_power_up_cpu(unsigned int cpu)
 		return -EPERM;
 
 #ifndef CONFIG_BL_SWITCHER
-	/* Ensure second cluster Common & L2 power domains are enabled before waking core 4 */
+	/* Enable second cluster Common, L2 power domains and CCI snoops before waking core 4 */
 	if (soc_is_exynos5420() && cpu == 4) {
 		void __iomem *common_cfg = EXYNOS_COMMON_CONFIGURATION(target_cluster);
 		void __iomem *l2_cfg = EXYNOS_L2_CONFIGURATION(target_cluster);
@@ -133,6 +134,7 @@ static int exynos_power_up_cpu(unsigned int cpu)
 			__raw_writel(EXYNOS_L2_COMMON_PWR_EN, l2_cfg);
 			mdelay(1);
 		}
+		enable_cci_snoops(target_cluster);
 	}
 #endif
 
