@@ -153,14 +153,10 @@ static int exynos_power_up_cpu(unsigned int cpu)
 		}
 	}
 
-	/* Only wait EXYNOS_PMU_SPARE2 when waking A15 (cluster 0) from A7; A7 (cluster 1) needs direct SWRESET */
+	/* Only wait EXYNOS_PMU_SPARE2 & SWRESET when waking A15 (cluster 0) from A7 */
 	if (target_cluster == 0) {
 		while (!__raw_readl(EXYNOS_PMU_SPARE2))
 			udelay(10);
-		udelay(10);
-		val = ((1 << 20) | (1 << 8)) << (cpu & 0x3);
-		__raw_writel(val, EXYNOS_SWRESET);
-	} else if (soc_is_exynos5420()) {
 		udelay(10);
 		val = ((1 << 20) | (1 << 8)) << (cpu & 0x3);
 		__raw_writel(val, EXYNOS_SWRESET);
