@@ -119,12 +119,18 @@ static int exynos_power_up_cpu(unsigned int cpu)
 		return -EPERM;
 
 #ifndef CONFIG_BL_SWITCHER
-	/* Ensure second cluster L2 common power domain is enabled before waking core 4 */
+	/* Ensure second cluster Common & L2 power domains are enabled before waking core 4 */
 	if (soc_is_exynos5420() && cpu == 4) {
-		void __iomem *l2_cfg = EXYNOS_COMMON_CONFIGURATION(target_cluster);
-		if ((__raw_readl(l2_cfg + 0x4) & EXYNOS_CORE_LOCAL_PWR_EN) !=
+		void __iomem *common_cfg = EXYNOS_COMMON_CONFIGURATION(target_cluster);
+		void __iomem *l2_cfg = EXYNOS_L2_CONFIGURATION(target_cluster);
+		if ((__raw_readl(common_cfg + 0x4) & EXYNOS_CORE_LOCAL_PWR_EN) !=
 		    EXYNOS_CORE_LOCAL_PWR_EN) {
-			__raw_writel(EXYNOS_CORE_LOCAL_PWR_EN, l2_cfg);
+			__raw_writel(EXYNOS_CORE_LOCAL_PWR_EN, common_cfg);
+			mdelay(1);
+		}
+		if ((__raw_readl(l2_cfg + 0x4) & EXYNOS_L2_COMMON_PWR_EN) !=
+		    EXYNOS_L2_COMMON_PWR_EN) {
+			__raw_writel(EXYNOS_L2_COMMON_PWR_EN, l2_cfg);
 			mdelay(1);
 		}
 	}
@@ -151,15 +157,6 @@ static int exynos_power_up_cpu(unsigned int cpu)
 			printk(KERN_ERR "cpu%d power up failed", cpu);
 			return -ETIMEDOUT;
 		}
-	}
-
-	/* Only wait EXYNOS_PMU_SPARE2 & SWRESET when waking A15 (cluster 0) from A7 */
-	if (target_cluster == 0) {
-		while (!__raw_readl(EXYNOS_PMU_SPARE2))
-			udelay(10);
-		udelay(10);
-		val = ((1 << 20) | (1 << 8)) << (cpu & 0x3);
-		__raw_writel(val, EXYNOS_SWRESET);
 	}
 
 	return 0;
@@ -263,6 +260,13 @@ void __init platform_smp_prepare_cpus(unsigned int max_cpus)
 
 	if (soc_is_exynos4210() || soc_is_exynos4212() || soc_is_exynos4412())
 		scu_enable(scu_base_addr());
+
+#ifndef CONFIG_BL_SWITCHER
+	if (soc_is_exynos5420()) {
+		__raw_writel(0xff, EXYNOS5410_ARM_INTR_SPREAD_ENABLE);
+		__raw_writel(0xff, EXYNOS5410_ARM_INTR_SPREAD_USE_STANDBYWFI);
+	}
+#endif
 
 	for (i = 1; i < max_cpus; i++) {
 		int pwr_offset = 0;
