@@ -21,7 +21,7 @@ jobs:
           sudo apt-get install -y bc bison build-essential ccache curl flex git libssl-dev libncurses5-dev lzop zip wget python-is-python3 abootimg
           git clone --depth=1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_arm_arm-linux-androideabi-4.9 toolchain
 
-      - name: Compile zImage for n1awifi (SM-P600)
+            - name: Compile zImage for n1awifi (SM-P600)
         run: |
           export ARCH=arm
           export SUBARCH=arm
@@ -34,7 +34,6 @@ jobs:
             make O=out lineageos_n1awifi_defconfig
           fi
 
-                    # Enjekte edilen 8 Cekirdek Testi (CPUFreq izole)
           ./scripts/config --file out/.config \
             --set-val CONFIG_NR_CPUS 8 \
             --disable CONFIG_BL_SWITCHER \
@@ -50,11 +49,10 @@ jobs:
             --set-val CONFIG_ION_EXYNOS_DRM_VIDEO_SIZE 16384 \
             --set-val CONFIG_ION_EXYNOS_DRM_MFC_SH_SIZE 2048 \
             --set-val CONFIG_ION_EXYNOS_DRM_MEMSIZE_FIMD_VIDEO 16384 \
-            --set-val CONFIG_ION_EXYNOS_DRM_MEMSIZE_MFC_INPUT 4096
+            --set-val CONFIG_ION_EXYNOS_DRM_MEMSIZE_MFC_INPUT 4096 \
             --set-val CONFIG_PANIC_TIMEOUT 0 \
             --enable CONFIG_PSTORE \
-            --enable CONFIG_PSTORE_CONSOLE \
-
+            --enable CONFIG_PSTORE_CONSOLE
 
           yes "" | make O=out oldconfig
           make O=out -j$(nproc) zImage
