@@ -41,7 +41,7 @@ jobs:
             --disable CONFIG_BL_SWITCHER_DUMMY_IF \
             --disable CONFIG_ARM_EXYNOS_IKS_CPUFREQ \
             --disable CONFIG_ARM_EXYNOS_IKS_CLUSTER \
-            --disable CONFIG_ARM_EXYNOS_MP_CPUFREQ \
+            --enable CONFIG_ARM_EXYNOS_MP_CPUFREQ \
             --enable CONFIG_EXYNOS5_CCI \
             --disable CONFIG_EXYNOS5_DYNAMIC_CPU_HOTPLUG \
             --enable CONFIG_IOSCHED_EFEIO \
