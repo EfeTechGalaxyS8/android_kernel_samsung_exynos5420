@@ -35,6 +35,8 @@ static inline int set_hmp_boost(bool enable) { return 0; }
 static inline int big_cores_hotplug(bool enable) { return 0; }
 static inline void event_hotplug_in(void) { }
 
+extern struct pm_qos_request exynos5_cpu_mif_qos;
+
 static unsigned int freq_min[CA_END] __read_mostly;
 static unsigned int freq_max[CA_END] __read_mostly;
 
@@ -66,15 +68,11 @@ static cluster_type boot_cluster;
 DEFINE_PER_CPU(cluster_type, cpu_cur_cluster);
 DEFINE_PER_CPU(struct cpumask, cpu_cluster_mask);
 
-static struct pm_qos_request boot_min_cpu_qos;
-static struct pm_qos_request boot_max_cpu_qos;
 static struct pm_qos_request min_cpu_qos;
 static struct pm_qos_request max_cpu_qos;
 #ifdef CONFIG_ARM_EXYNOS5420_BUS_DEVFREQ
 static struct pm_qos_request min_int_qos;
 #endif
-struct pm_qos_request max_cpu_qos_blank;
-static struct work_struct blank_qos_change;
 
 static unsigned int get_limit_voltage(unsigned int voltage)
 {
@@ -112,8 +110,8 @@ static void init_cpumask_cluster_set(unsigned int cluster)
 static bool is_alive(unsigned int cluster)
 {
 	unsigned int tmp;
-	tmp = __raw_readl(cluster == CA15 ? EXYNOS54XX_ARM_COMMON_STATUS :
-					EXYNOS54XX_KFC_COMMON_STATUS) & 0x3;
+	tmp = __raw_readl(cluster == CA15 ? EXYNOS_ARM_COMMON_STATUS :
+					(EXYNOS_ARM_COMMON_STATUS + 0x80)) & 0x3;
 	return tmp ? true : false;
 }
 
@@ -287,7 +285,7 @@ static int exynos_target(struct cpufreq_policy *policy,
 		target_freq = max((unsigned int)pm_qos_request(PM_QOS_CPU_FREQ_MIN), target_freq);
 		target_freq = min((unsigned int)pm_qos_request(PM_QOS_CPU_FREQ_MAX), target_freq);
 		count = num_online_cpus();
-		if (count <= NR_CPUS)
+		if (count <= NR_CPUS && exynos_info[cur]->max_op_freqs[count] > 0)
 			target_freq = min(target_freq, exynos_info[cur]->max_op_freqs[count]);
 	}
 
@@ -360,9 +358,9 @@ static int exynos_cpufreq_pm_notifier(struct notifier_block *notifier,
 		mutex_unlock(&cpufreq_lock);
 
 		volt = get_limit_voltage(max(get_boot_volt(CA7),
+				get_match_volt(ID_KFC, exynos_getspeed_cluster(CA7))));
+		regulator_set_voltage(kfc_regulator, volt, volt);
 
-      get_match_volt(ID_KFC, exynos_getspeed_cluster(CA7))));
-regulator_set_voltage(kfc_regulator, volt, volt);
 volt = get_limit_voltage(max(get_boot_volt(CA15),
 get_match_volt(ID_ARM, exynos_getspeed_cluster(CA15))));
 regulator_set_voltage(arm_regulator, volt, volt);
@@ -433,9 +431,8 @@ static struct cpufreq_driver exynos_driver = {
 .suspend	= exynos_cpufreq_suspend,
 .resume		= exynos_cpufreq_resume,
 #endif
-
-  };
-static int exynos_cpufreq_reboot_notifier_call(struct notifier_block *this,
+};
+	static int exynos_cpufreq_reboot_notifier_call(struct notifier_block *this,
 unsigned long code, void *_cmd)
 {
 int volt;
@@ -499,12 +496,13 @@ set_boot_freq();
 register_pm_notifier(&exynos_cpufreq_nb);
 register_reboot_notifier(&exynos_cpufreq_reboot_notifier);
 exynos_tmu_add_notifier(&exynos_tmu_nb);
-  if (cpufreq_register_driver(&exynos_driver)) {
+	if (cpufreq_register_driver(&exynos_driver)) {
 pr_err("%s: failed to register cpufreq driver\n", func);
 goto err_cpufreq;
 }
 pm_qos_add_request(&min_cpu_qos, PM_QOS_CPU_FREQ_MIN, freq_min[CA7]);
 pm_qos_add_request(&max_cpu_qos, PM_QOS_CPU_FREQ_MAX, freq_max[CA15]);
+pm_qos_add_request(&exynos5_cpu_mif_qos, PM_QOS_BUS_THROUGHPUT, 0);
 #ifdef CONFIG_ARM_EXYNOS5420_BUS_DEVFREQ
 pm_qos_add_request(&min_int_qos, PM_QOS_DEVICE_THROUGHPUT, 0);
 #endif
