@@ -34,14 +34,14 @@ jobs:
             make O=out lineageos_n1awifi_defconfig
           fi
 
-          # Enjekte edilen 8 Cekirdek HMP + CCI + EfeIO + ION RAM ayarlari
+                    # Enjekte edilen 8 Cekirdek Testi (CPUFreq izole)
           ./scripts/config --file out/.config \
             --set-val CONFIG_NR_CPUS 8 \
             --disable CONFIG_BL_SWITCHER \
             --disable CONFIG_BL_SWITCHER_DUMMY_IF \
             --disable CONFIG_ARM_EXYNOS_IKS_CPUFREQ \
             --disable CONFIG_ARM_EXYNOS_IKS_CLUSTER \
-            --enable CONFIG_ARM_EXYNOS_MP_CPUFREQ \
+            --disable CONFIG_ARM_EXYNOS_MP_CPUFREQ \
             --enable CONFIG_EXYNOS5_CCI \
             --disable CONFIG_EXYNOS5_DYNAMIC_CPU_HOTPLUG \
             --enable CONFIG_IOSCHED_EFEIO \
