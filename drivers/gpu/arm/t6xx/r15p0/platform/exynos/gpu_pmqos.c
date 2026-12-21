@@ -25,9 +25,6 @@
 struct pm_qos_request exynos5_g3d_mif_qos;
 struct pm_qos_request exynos5_g3d_int_qos;
 struct pm_qos_request exynos5_g3d_cpu_qos;
-#if defined(CONFIG_ARM_EXYNOS_MP_CPUFREQ)
-static struct pm_qos_request exynos5_g3d_kfc_qos;
-#endif
 
 #ifdef CONFIG_MALI_DVFS_USER
 struct pm_qos_request proactive_mif_min_qos;
@@ -49,18 +46,12 @@ int gpu_pm_qos_command(struct exynos_context *platform, gpu_pmqos_state state)
 		if (!platform->pmqos_int_disable)
 			pm_qos_add_request(&exynos5_g3d_int_qos, PM_QOS_DEVICE_THROUGHPUT, 0);
 		pm_qos_add_request(&exynos5_g3d_cpu_qos, PM_QOS_CPU_FREQ_MIN, 0);
-#if defined(CONFIG_ARM_EXYNOS_MP_CPUFREQ)
-		pm_qos_add_request(&exynos5_g3d_kfc_qos, PM_QOS_KFC_FREQ_MIN, 0);
-#endif
 		break;
 	case GPU_CONTROL_PM_QOS_DEINIT:
 		pm_qos_remove_request(&exynos5_g3d_mif_qos);
 		if (!platform->pmqos_int_disable)
 			pm_qos_remove_request(&exynos5_g3d_int_qos);
 		pm_qos_remove_request(&exynos5_g3d_cpu_qos);
-#if defined(CONFIG_ARM_EXYNOS_MP_CPUFREQ)
-	    pm_qos_remove_request(&exynos5_g3d_kfc_qos);
-#endif
 		break;
 	case GPU_CONTROL_PM_QOS_SET:
 		KBASE_DEBUG_ASSERT(platform->step >= 0);
@@ -72,18 +63,12 @@ int gpu_pm_qos_command(struct exynos_context *platform, gpu_pmqos_state state)
 		if (!platform->pmqos_int_disable)
 			pm_qos_update_request(&exynos5_g3d_int_qos, platform->table[platform->step].int_freq);
 		pm_qos_update_request(&exynos5_g3d_cpu_qos, platform->table[platform->step].cpu_freq);
-#if defined(CONFIG_ARM_EXYNOS_MP_CPUFREQ)
-		pm_qos_update_request(&exynos5_g3d_kfc_qos, platform->table[platform->step].kfc_freq);
-#endif
 		break;
 	case GPU_CONTROL_PM_QOS_RESET:
 		pm_qos_update_request(&exynos5_g3d_mif_qos, 0);
 		if (!platform->pmqos_int_disable)
 			pm_qos_update_request(&exynos5_g3d_int_qos, 0);
 		pm_qos_update_request(&exynos5_g3d_cpu_qos, 0);
-#if defined(CONFIG_ARM_EXYNOS_MP_CPUFREQ)
-		pm_qos_update_request(&exynos5_g3d_kfc_qos, 0);
-#endif
 		break;
 	case GPU_CONTROL_PM_QOS_EGL_SET:
 		break;
