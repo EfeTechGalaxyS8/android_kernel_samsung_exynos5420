@@ -190,11 +190,15 @@ int __cpuinit boot_secondary(unsigned int cpu, struct task_struct *idle)
 		if (soc_is_exynos4210() || soc_is_exynos4212() ||
 			soc_is_exynos5250())
 			exynos_smc(SMC_CMD_CPU1BOOT, 0, 0, 0);
-		else if (soc_is_exynos4412())
+		else if (soc_is_exynos4412() || soc_is_exynos5420())
 			exynos_smc(SMC_CMD_CPU1BOOT, cpu, 0, 0);
 #endif
 		__raw_writel(virt_to_phys(exynos4_secondary_startup),
 			cpu_boot_info[cpu].boot_base);
+		if (soc_is_exynos5420() && cpu >= 4) {
+			__raw_writel(virt_to_phys(exynos4_secondary_startup),
+				S5P_VA_SYSRAM_NS + 0x18);
+		}
 
 #ifdef CONFIG_WATCHDOG
 		if (soc_is_exynos5250())
@@ -286,10 +290,7 @@ void __init platform_smp_prepare_cpus(unsigned int max_cpus)
 			}
 		} else if (soc_is_exynos5420()) {
 			int cluster_id = read_cpuid_mpidr() & 0x100;
-#ifdef CONFIG_ARM_TRUSTZONE
-			if (i >= 4)
-				cpu_boot_info[i].boot_base = S5P_VA_SYSRAM_NS + 0x2C;
-#else
+#ifndef CONFIG_ARM_TRUSTZONE
 			cpu_boot_info[i].boot_base += (0x4 * i);
 #endif
 #ifdef CONFIG_BL_SWITCHER
