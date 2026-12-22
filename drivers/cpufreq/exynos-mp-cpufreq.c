@@ -118,7 +118,7 @@ static void set_boot_freq(void)
 {
 	int i;
 	for (i = 0; i < CA_END; i++) {
-		if (exynos_info[i])
+		if (exynos_info[i] && is_alive(i))
 			exynos_info[i]->boot_freq = clk_get_rate(exynos_info[i]->cpu_clk) / 1000;
 	}
 }
@@ -151,6 +151,8 @@ int exynos_verify_speed(struct cpufreq_policy *policy)
 
 unsigned int exynos_getspeed_cluster(cluster_type cluster)
 {
+	if (!is_alive(cluster))
+		return exynos_info[cluster]->boot_freq ? exynos_info[cluster]->boot_freq : 1000000;
 	return clk_get_rate(exynos_info[cluster]->cpu_clk) / 1000;
 }
 
@@ -275,7 +277,7 @@ static int exynos_target(struct cpufreq_policy *policy,
 
 	mutex_lock(&cpufreq_lock);
 
-	if (exynos_info[cur]->blocked)
+	if (exynos_info[cur]->blocked || !is_alive(cur))
 		goto out;
 
 	freqs[cur]->old = exynos_getspeed(policy->cpu);
@@ -327,13 +329,17 @@ static int exynos_cpufreq_pm_notifier(struct notifier_block *notifier,
 		exynos_info[CA15]->blocked = true;
 		mutex_unlock(&cpufreq_lock);
 
-		volt = get_limit_voltage(max(get_boot_volt(CA7),
-				get_match_volt(ID_KFC, exynos_getspeed_cluster(CA7))));
-		regulator_set_voltage(kfc_regulator, volt, volt);
+		if (is_alive(CA7)) {
+			volt = get_limit_voltage(max(get_boot_volt(CA7),
+					get_match_volt(ID_KFC, exynos_getspeed_cluster(CA7))));
+			regulator_set_voltage(kfc_regulator, volt, volt);
+		}
 
-		volt = get_limit_voltage(max(get_boot_volt(CA15),
-				get_match_volt(ID_ARM, exynos_getspeed_cluster(CA15))));
-		regulator_set_voltage(arm_regulator, volt, volt);
+		if (is_alive(CA15)) {
+			volt = get_limit_voltage(max(get_boot_volt(CA15),
+					get_match_volt(ID_ARM, exynos_getspeed_cluster(CA15))));
+			regulator_set_voltage(arm_regulator, volt, volt);
+		}
 		break;
 	case PM_POST_SUSPEND:
 		mutex_lock(&cpufreq_lock);
@@ -361,21 +367,28 @@ static int exynos_cpufreq_tmu_notifier(struct notifier_block *notifier,
 	mutex_lock(&cpufreq_lock);
 	if (*on) {
 		if (volt_offset)
-			goto out;
-		volt_offset = COLD_VOLT_OFFSET;
-		volt = get_limit_voltage(regulator_get_voltage(arm_regulator));
-
-		regulator_set_voltage(arm_regulator, volt, volt);
+goto out;
+volt_offset = COLD_VOLT_OFFSET;
+if (is_alive(CA15)) {
+volt = get_limit_voltage(regulator_get_voltage(arm_regulator));
+regulator_set_voltage(arm_regulator, volt, volt);
+}
+if (is_alive(CA7)) {
 volt = get_limit_voltage(regulator_get_voltage(kfc_regulator));
 regulator_set_voltage(kfc_regulator, volt, volt);
+}
 } else {
 if (!volt_offset)
 goto out;
 volt_offset = 0;
+if (is_alive(CA15)) {
 volt = get_limit_voltage(regulator_get_voltage(arm_regulator) - COLD_VOLT_OFFSET);
 regulator_set_voltage(arm_regulator, volt, volt);
+}
+if (is_alive(CA7)) {
 volt = get_limit_voltage(regulator_get_voltage(kfc_regulator) - COLD_VOLT_OFFSET);
 regulator_set_voltage(kfc_regulator, volt, volt);
+}
 }
 out:
 mutex_unlock(&cpufreq_lock);
@@ -387,6 +400,8 @@ static struct notifier_block exynos_tmu_nb = {
 static int exynos_cpufreq_cpu_init(struct cpufreq_policy *policy)
 {
 unsigned int cur = get_cur_cluster(policy->cpu);
+if (!is_alive(cur))
+return -ENODEV;
 policy->cur = policy->min = policy->max = exynos_getspeed(policy->cpu);
 freqs[cur]->old = policy->cur;
 cpufreq_frequency_table_get_attr(exynos_info[cur]->freq_table, policy->cpu);
@@ -411,16 +426,20 @@ static int exynos_cpufreq_reboot_notifier_call(struct notifier_block *this,
 unsigned long code, void *_cmd)
 {
 int volt;
-mutex_lock(&cpufreq_lock);
+	mutex_lock(&cpufreq_lock);
 exynos_info[CA7]->blocked = true;
 exynos_info[CA15]->blocked = true;
 mutex_unlock(&cpufreq_lock);
+if (is_alive(CA7)) {
 volt = get_limit_voltage(max(get_boot_volt(CA7),
 get_match_volt(ID_KFC, exynos_getspeed_cluster(CA7))));
 regulator_set_voltage(kfc_regulator, volt, volt);
+}
+if (is_alive(CA15)) {
 volt = get_limit_voltage(max(get_boot_volt(CA15),
 get_match_volt(ID_ARM, exynos_getspeed_cluster(CA15))));
 regulator_set_voltage(arm_regulator, volt, volt);
+}
 return NOTIFY_DONE;
 }
 static struct notifier_block exynos_cpufreq_reboot_notifier = {
@@ -429,7 +448,7 @@ static struct notifier_block exynos_cpufreq_reboot_notifier = {
 static int __init exynos_cpufreq_init(void)
 {
 int ret = -EINVAL;
-	exynos_info[CA7] = kzalloc(sizeof(struct exynos_dvfs_info), GFP_KERNEL);
+exynos_info[CA7] = kzalloc(sizeof(struct exynos_dvfs_info), GFP_KERNEL);
 if (!exynos_info[CA7])
 return -ENOMEM;
 exynos_info[CA15] = kzalloc(sizeof(struct exynos_dvfs_info), GFP_KERNEL);
@@ -472,7 +491,7 @@ freq_max[CA15] = exynos_info[CA15]->freq_table[exynos_info[CA15]->max_support_id
 freq_min[CA15] = exynos_info[CA15]->freq_table[exynos_info[CA15]->min_support_idx].frequency;
 freq_max[CA7] = exynos_info[CA7]->freq_table[exynos_info[CA7]->max_support_idx].frequency;
 freq_min[CA7] = exynos_info[CA7]->freq_table[exynos_info[CA7]->min_support_idx].frequency;
-set_boot_freq();
+	set_boot_freq();
 register_pm_notifier(&exynos_cpufreq_nb);
 register_reboot_notifier(&exynos_cpufreq_reboot_notifier);
 exynos_tmu_add_notifier(&exynos_tmu_nb);
@@ -491,8 +510,7 @@ exynos_cpufreq_init_done = true;
 dm_cpu_hotplug_init();
 #endif
 return 0;
-
-	err_cpufreq:
+err_cpufreq:
 unregister_pm_notifier(&exynos_cpufreq_nb);
 regulator_put(kfc_regulator);
 err_vdd_kfc:
