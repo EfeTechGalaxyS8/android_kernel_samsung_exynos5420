@@ -296,6 +296,7 @@ static int exynos_target(struct cpufreq_policy *policy,
 	}
 
 	target_freq = table[index].frequency;
+	goto out;
 	ret = exynos_cpufreq_scale(target_freq, freqs[cur]->old, policy->cpu);
 
 out:
