@@ -109,8 +109,8 @@ static void init_cpumask_cluster_set(unsigned int cluster)
 static bool is_alive(unsigned int cluster)
 {
 	unsigned int tmp;
-	tmp = __raw_readl(cluster == CA15 ? EXYNOS5410_ARM_COMMON_STATUS :
-					EXYNOS5410_KFC_COMMON_STATUS) & 0x3;
+		tmp = __raw_readl(cluster == CA15 ? EXYNOS_ARM_COMMON_STATUS :
+					EXYNOS54XX_KFC_COMMON_STATUS) & 0x3;
 	return tmp ? true : false;
 }
 
