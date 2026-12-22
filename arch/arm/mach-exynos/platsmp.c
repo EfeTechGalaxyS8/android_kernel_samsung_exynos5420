@@ -70,7 +70,7 @@ void __cpuinit platform_secondary_init(unsigned int cpu)
 
 #ifdef CONFIG_ARM_TRUSTZONE
 	if (soc_is_exynos5420() && cpu >= 4)
-		clear_boot_flag(cpu & 0x3, SWITCH);
+		clear_boot_flag(cpu & 0x3, HOTPLUG);
 	else
 		clear_boot_flag(cpu, HOTPLUG);
 #endif
@@ -144,7 +144,7 @@ static int exynos_power_up_cpu(unsigned int cpu)
 	if (!(val & EXYNOS_CORE_LOCAL_PWR_EN)) {
 #ifdef CONFIG_ARM_TRUSTZONE
 		if (soc_is_exynos5420() && cpu >= 4)
-			set_boot_flag(cpu & 0x3, SWITCH);
+			set_boot_flag(cpu & 0x3, HOTPLUG);
 #endif
 		__raw_writel(EXYNOS_CORE_LOCAL_PWR_EN, power_base);
 
@@ -180,13 +180,6 @@ int __cpuinit boot_secondary(unsigned int cpu, struct task_struct *idle)
 #ifdef CONFIG_WATCHDOG
 	if (soc_is_exynos5250())
 		watchdog_save();
-#endif
-
-#ifdef CONFIG_ARM_TRUSTZONE
-	if (soc_is_exynos5420() && cpu >= 4) {
-		__raw_writel(virt_to_phys(exynos4_secondary_startup),
-			S5P_VA_SYSRAM_NS + 0x18);
-	}
 #endif
 
 	ret = exynos_power_up_cpu(cpu);
