@@ -446,22 +446,22 @@ boot_cluster = (read_cpuid(CPUID_MPIDR) >> 8 & 0xf) ? CA7 : CA15;
 init_cpumask_cluster_set(boot_cluster);
 ret = exynos5_cpufreq_CA7_init(&exynos_info_CA7);
 if (ret) {
-pr_err("%s: failed to init CA7 cpufreq (%d)\n", func, ret);
+pr_err("%s: failed to init CA7 cpufreq (%d)\n", __func__, ret);
 goto err_init_cpufreq;
 }
 ret = exynos5_cpufreq_CA15_init(&exynos_info_CA15);
 if (ret) {
-pr_err("%s: failed to init CA15 cpufreq (%d)\n", func, ret);
+pr_err("%s: failed to init CA15 cpufreq (%d)\n", __func__, ret);
 goto err_init_cpufreq;
 }
 arm_regulator = regulator_get(NULL, "vdd_arm");
 if (IS_ERR(arm_regulator)) {
-pr_err("%s: failed to get resource vdd_arm\n", func);
+pr_err("%s: failed to get resource vdd_arm\n", __func__);
 goto err_vdd_arm;
 }
 kfc_regulator = regulator_get(NULL, "vdd_kfc");
 if (IS_ERR(kfc_regulator)) {
-pr_err("%s: failed to get resource vdd_kfc\n", func);
+pr_err("%s: failed to get resource vdd_kfc\n", __func__);
 goto err_vdd_kfc;
 }
 memcpy(exynos_info[CA7], &exynos_info_CA7, sizeof(struct exynos_dvfs_info));
@@ -477,7 +477,7 @@ register_pm_notifier(&exynos_cpufreq_nb);
 register_reboot_notifier(&exynos_cpufreq_reboot_notifier);
 exynos_tmu_add_notifier(&exynos_tmu_nb);
 if (cpufreq_register_driver(&exynos_driver)) {
-pr_err("%s: failed to register cpufreq driver\n", func);
+pr_err("%s: failed to register cpufreq driver\n", __func__);
 goto err_cpufreq;
 }
 pm_qos_add_request(&min_cpu_qos, PM_QOS_CPU_FREQ_MIN, freq_min[CA7]);
