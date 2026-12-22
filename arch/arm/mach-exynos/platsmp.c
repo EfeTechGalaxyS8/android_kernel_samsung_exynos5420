@@ -25,6 +25,7 @@
 #include <asm/hardware/gic.h>
 #include <asm/smp_plat.h>
 #include <asm/smp_scu.h>
+#include <asm/bL_entry.h>
 
 #include <mach/hardware.h>
 #include <mach/regs-clock.h>
@@ -68,7 +69,9 @@ void __cpuinit platform_secondary_init(unsigned int cpu)
 	write_pen_release(-1);
 
 #ifdef CONFIG_ARM_TRUSTZONE
-	if (!soc_is_exynos5420() || cpu < 4)
+	if (soc_is_exynos5420() && cpu >= 4)
+		clear_boot_flag(cpu & 0x3, SWITCH);
+	else
 		clear_boot_flag(cpu, HOTPLUG);
 #endif
 
@@ -139,6 +142,14 @@ static int exynos_power_up_cpu(unsigned int cpu)
 
 	val = __raw_readl(power_base + 0x4);
 	if (!(val & EXYNOS_CORE_LOCAL_PWR_EN)) {
+#ifdef CONFIG_ARM_TRUSTZONE
+		if (soc_is_exynos5420() && cpu >= 4) {
+			unsigned int target_cl = (cpu_logical_map(cpu) >> 8) & 0xf;
+			bL_set_entry_vector(cpu & 0x3, target_cl, exynos4_secondary_startup);
+			__raw_writel(virt_to_phys(bl_entry_point), S5P_VA_SYSRAM_NS + 0x18);
+			set_boot_flag(cpu & 0x3, SWITCH);
+		}
+#endif
 		__raw_writel(EXYNOS_CORE_LOCAL_PWR_EN, power_base);
 
 		/* wait max 10 ms until cpu is on */
