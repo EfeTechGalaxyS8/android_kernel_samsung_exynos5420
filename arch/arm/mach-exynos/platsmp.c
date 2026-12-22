@@ -30,7 +30,6 @@
 #include <mach/regs-clock.h>
 #include <mach/regs-pmu.h>
 #include <mach/smc.h>
-#include <mach/pmu.h>
 
 #include <plat/cpu.h>
 #ifdef CONFIG_WATCHDOG
@@ -69,9 +68,7 @@ void __cpuinit platform_secondary_init(unsigned int cpu)
 	write_pen_release(-1);
 
 #ifdef CONFIG_ARM_TRUSTZONE
-	if (soc_is_exynos5420() && cpu >= 4)
-		clear_boot_flag(cpu & 0x3, HOTPLUG);
-	else
+	if (!soc_is_exynos5420() || cpu < 4)
 		clear_boot_flag(cpu, HOTPLUG);
 #endif
 
@@ -142,10 +139,6 @@ static int exynos_power_up_cpu(unsigned int cpu)
 
 	val = __raw_readl(power_base + 0x4);
 	if (!(val & EXYNOS_CORE_LOCAL_PWR_EN)) {
-#ifdef CONFIG_ARM_TRUSTZONE
-		if (soc_is_exynos5420() && cpu >= 4)
-			set_boot_flag(cpu & 0x3, HOTPLUG);
-#endif
 		__raw_writel(EXYNOS_CORE_LOCAL_PWR_EN, power_base);
 
 		/* wait max 10 ms until cpu is on */
