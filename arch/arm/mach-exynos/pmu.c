@@ -1203,8 +1203,8 @@ static int __init exynos_pmu_init(void)
 		__raw_writel(DUR_WAIT_RESET, EXYNOS5410_LOGIC_RESET_DURATION3);
 
 		/* Serialized CPU wakeup of Eagle */
-		__raw_writel(0xFF, EXYNOS5410_ARM_INTR_SPREAD_ENABLE);
-		__raw_writel(0xFF, EXYNOS5410_ARM_INTR_SPREAD_USE_STANDBYWFI);
+		__raw_writel(EXYNOS5410_ARM_INTR_SPREAD_ENABLE);
+		__raw_writel(EXYNOS5410_ARM_INTR_SPREAD_USE_STANDBYWFI);
 		__raw_writel(0x1, EXYNOS5410_UP_SCHEDULER);
 
 		exynos_reset_assert_ctrl(false);
