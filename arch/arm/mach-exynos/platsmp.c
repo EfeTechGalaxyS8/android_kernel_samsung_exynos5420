@@ -72,7 +72,7 @@ void __cpuinit platform_secondary_init(unsigned int cpu)
 
 #ifdef CONFIG_ARM_TRUSTZONE
 	if (soc_is_exynos5420() && cpu >= 4)
-		clear_boot_flag(cpu & 0x3, SWITCH);
+		__raw_writel(0x0, S5P_VA_SYSRAM_NS + 0x28 + ((cpu & 0x3) * 4));
 	else
 		clear_boot_flag(cpu, HOTPLUG);
 #endif
@@ -160,7 +160,7 @@ static int exynos_power_up_cpu(unsigned int cpu)
 #ifdef CONFIG_ARM_TRUSTZONE
 			bL_set_entry_vector(cpu & 0x3, target_cluster, exynos4_secondary_startup);
 			__raw_writel(virt_to_phys(bl_entry_point), S5P_VA_SYSRAM_NS + 0x18);
-			set_boot_flag(cpu & 0x3, SWITCH);
+			__raw_writel(0x2, S5P_VA_SYSRAM_NS + 0x28 + ((cpu & 0x3) * 4));
 #endif
 		}
 		__raw_writel(EXYNOS_CORE_LOCAL_PWR_EN, power_base);
@@ -207,13 +207,7 @@ int __cpuinit boot_secondary(unsigned int cpu, struct task_struct *idle)
 
 	if (cpu == 4) {
 		int j;
-		struct clk *kfc_clk = clk_get(NULL, "mout_kfc");
-		pr_err("CPU4_DEBUG: status=0x%x common=0x%x l2=0x%x kfc_clk=%lu\n",
-			__raw_readl(EXYNOS_ARM_CORE_STATUS(4)),
-			__raw_readl(EXYNOS54XX_KFC_COMMON_STATUS),
-			__raw_readl(EXYNOS_L2_STATUS(1)),
-			IS_ERR(kfc_clk) ? 0 : clk_get_rate(kfc_clk));
-		for (j = 0; j < 0x80; j += 4)
+		for (j = 0x80; j < 0xc0; j += 4)
 			pr_err("SYSRAM_NS+0x%02x = 0x%08x\n", j, __raw_readl(S5P_VA_SYSRAM_NS + j));
 	}
 
