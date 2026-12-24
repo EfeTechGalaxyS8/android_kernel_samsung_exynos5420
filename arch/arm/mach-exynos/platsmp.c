@@ -22,6 +22,7 @@
 #include <linux/io.h>
 #include <linux/clk.h>
 #include <linux/err.h>
+
 #include <asm/cacheflush.h>
 #include <asm/hardware/gic.h>
 #include <asm/smp_plat.h>
@@ -205,12 +206,15 @@ int __cpuinit boot_secondary(unsigned int cpu, struct task_struct *idle)
 	}
 
 	if (cpu == 4) {
+		int j;
 		struct clk *kfc_clk = clk_get(NULL, "mout_kfc");
 		pr_err("CPU4_DEBUG: status=0x%x common=0x%x l2=0x%x kfc_clk=%lu\n",
 			__raw_readl(EXYNOS_ARM_CORE_STATUS(4)),
 			__raw_readl(EXYNOS54XX_KFC_COMMON_STATUS),
 			__raw_readl(EXYNOS_L2_STATUS(1)),
 			IS_ERR(kfc_clk) ? 0 : clk_get_rate(kfc_clk));
+		for (j = 0; j < 0x40; j += 4)
+			pr_err("SYSRAM_NS+0x%02x = 0x%08x\n", j, __raw_readl(S5P_VA_SYSRAM_NS + j));
 	}
 
 	write_pen_release(cpu_logical_map(cpu));
