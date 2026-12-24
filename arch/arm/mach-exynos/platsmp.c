@@ -20,6 +20,7 @@
 #include <linux/jiffies.h>
 #include <linux/smp.h>
 #include <linux/io.h>
+#include <linux/clk.h>
 
 #include <asm/cacheflush.h>
 #include <asm/hardware/gic.h>
@@ -201,6 +202,15 @@ int __cpuinit boot_secondary(unsigned int cpu, struct task_struct *idle)
 	if (ret) {
 		spin_unlock(&boot_lock);
 		return ret;
+	}
+
+	if (cpu == 4) {
+		struct clk *kfc_clk = clk_get(NULL, "mout_kfc");
+		pr_err("CPU4_DEBUG: status=0x%x common=0x%x l2=0x%x kfc_clk=%lu\n",
+			__raw_readl(EXYNOS_ARM_CORE_STATUS(4)),
+			__raw_readl(EXYNOS54XX_KFC_COMMON_STATUS),
+			__raw_readl(EXYNOS_L2_STATUS(1)),
+			IS_ERR(kfc_clk) ? 0 : clk_get_rate(kfc_clk));
 	}
 
 	write_pen_release(cpu_logical_map(cpu));
