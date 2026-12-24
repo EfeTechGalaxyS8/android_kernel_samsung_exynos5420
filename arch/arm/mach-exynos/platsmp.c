@@ -123,10 +123,21 @@ static int exynos_power_up_cpu(unsigned int cpu)
 		return -EPERM;
 
 #ifndef CONFIG_BL_SWITCHER
-	/* Ensure second cluster Common & L2 power domains are enabled before waking core 4 */
+	/* Release KFC (Cortex-A7) ACE/ATB bus isolation and enable Common & L2 domains */
 	if (soc_is_exynos5420() && cpu == 4) {
 		void __iomem *common_cfg = EXYNOS_COMMON_CONFIGURATION(target_cluster);
 		void __iomem *l2_cfg = EXYNOS_L2_CONFIGURATION(target_cluster);
+		unsigned int lpi = __raw_readl(EXYNOS5420_LPI_MASK0);
+
+		if (lpi & (EXYNOS5420_ACE_KFC | EXYNOS5420_ATB_KFC)) {
+			lpi &= ~(EXYNOS5420_ACE_KFC | EXYNOS5420_ATB_KFC);
+			__raw_writel(lpi, EXYNOS5420_LPI_MASK0);
+			mdelay(1);
+		}
+
+		__raw_writel(EXYNOS5_USE_SC_FEEDBACK, EXYNOS_COMMON_OPTION(target_cluster));
+		__raw_writel(EXYNOS5_USE_SC_FEEDBACK, EXYNOS_L2_OPTION(target_cluster));
+
 		if ((__raw_readl(common_cfg + 0x4) & EXYNOS_CORE_LOCAL_PWR_EN) !=
 		    EXYNOS_CORE_LOCAL_PWR_EN) {
 			__raw_writel(EXYNOS_CORE_LOCAL_PWR_EN, common_cfg);
@@ -142,14 +153,14 @@ static int exynos_power_up_cpu(unsigned int cpu)
 
 	val = __raw_readl(power_base + 0x4);
 	if (!(val & EXYNOS_CORE_LOCAL_PWR_EN)) {
-#ifdef CONFIG_ARM_TRUSTZONE
 		if (soc_is_exynos5420() && cpu >= 4) {
-			unsigned int target_cl = (cpu_logical_map(cpu) >> 8) & 0xf;
-			bL_set_entry_vector(cpu & 0x3, target_cl, exynos4_secondary_startup);
+			__raw_writel(EXYNOS5_USE_SC_FEEDBACK, power_base + 0x8);
+#ifdef CONFIG_ARM_TRUSTZONE
+			bL_set_entry_vector(cpu & 0x3, target_cluster, exynos4_secondary_startup);
 			__raw_writel(virt_to_phys(bl_entry_point), S5P_VA_SYSRAM_NS + 0x18);
 			set_boot_flag(cpu & 0x3, SWITCH);
-		}
 #endif
+		}
 		__raw_writel(EXYNOS_CORE_LOCAL_PWR_EN, power_base);
 
 		/* wait max 10 ms until cpu is on */
