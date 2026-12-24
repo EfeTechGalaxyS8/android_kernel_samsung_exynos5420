@@ -21,7 +21,7 @@
 #include <linux/smp.h>
 #include <linux/io.h>
 #include <linux/clk.h>
-
+#include <linux/err.h>
 #include <asm/cacheflush.h>
 #include <asm/hardware/gic.h>
 #include <asm/smp_plat.h>
