@@ -72,7 +72,7 @@ void __cpuinit platform_secondary_init(unsigned int cpu)
 
 #ifdef CONFIG_ARM_TRUSTZONE
 	if (soc_is_exynos5420() && cpu >= 4)
-		__raw_writel(0x0, S5P_VA_SYSRAM_NS + 0x28 + ((cpu & 0x3) * 4));
+		__raw_writel(0x30, S5P_VA_SYSRAM_NS + 0x28 + ((cpu & 0x3) * 4));
 	else
 		clear_boot_flag(cpu, HOTPLUG);
 #endif
@@ -158,8 +158,8 @@ static int exynos_power_up_cpu(unsigned int cpu)
 		if (soc_is_exynos5420() && cpu >= 4) {
 			__raw_writel(EXYNOS5_USE_SC_FEEDBACK, power_base + 0x8);
 #ifdef CONFIG_ARM_TRUSTZONE
-			bL_set_entry_vector(cpu & 0x3, target_cluster, exynos4_secondary_startup);
-			__raw_writel(virt_to_phys(bl_entry_point), S5P_VA_SYSRAM_NS + 0x18);
+			__raw_writel(virt_to_phys(exynos4_secondary_startup), S5P_VA_SYSRAM_NS + 0x1C);
+			__raw_writel(virt_to_phys(exynos4_secondary_startup), S5P_VA_SYSRAM_NS + 0xE0);
 			__raw_writel(0x1, S5P_VA_SYSRAM_NS + 0x28 + ((cpu & 0x3) * 4));
 #endif
 		}
@@ -236,6 +236,11 @@ int __cpuinit boot_secondary(unsigned int cpu, struct task_struct *idle)
 
 		udelay(10);
 	}
+
+#ifdef CONFIG_ARM_TRUSTZONE
+	if (soc_is_exynos5420() && cpu >= 4)
+		__raw_writel(0x30, S5P_VA_SYSRAM_NS + 0x28 + ((cpu & 0x3) * 4));
+#endif
 
 	spin_unlock(&boot_lock);
 
