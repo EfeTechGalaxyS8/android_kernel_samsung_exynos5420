@@ -160,7 +160,7 @@ static int exynos_power_up_cpu(unsigned int cpu)
 #ifdef CONFIG_ARM_TRUSTZONE
 			bL_set_entry_vector(cpu & 0x3, target_cluster, exynos4_secondary_startup);
 			__raw_writel(virt_to_phys(bl_entry_point), S5P_VA_SYSRAM_NS + 0x18);
-			__raw_writel(0x2, S5P_VA_SYSRAM_NS + 0x28 + ((cpu & 0x3) * 4));
+			__raw_writel(0x1, S5P_VA_SYSRAM_NS + 0x28 + ((cpu & 0x3) * 4));
 #endif
 		}
 		__raw_writel(EXYNOS_CORE_LOCAL_PWR_EN, power_base);
@@ -203,12 +203,6 @@ int __cpuinit boot_secondary(unsigned int cpu, struct task_struct *idle)
 	if (ret) {
 		spin_unlock(&boot_lock);
 		return ret;
-	}
-
-	if (cpu == 4) {
-		int j;
-		for (j = 0x80; j < 0xc0; j += 4)
-			pr_err("SYSRAM_NS+0x%02x = 0x%08x\n", j, __raw_readl(S5P_VA_SYSRAM_NS + j));
 	}
 
 	write_pen_release(cpu_logical_map(cpu));
