@@ -305,4 +305,4 @@ out:
 	return err;
 }
 
-arch_initcall(cci_init);
+early_initcall(cci_init);
