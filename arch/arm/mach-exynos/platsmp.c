@@ -71,9 +71,7 @@ void __cpuinit platform_secondary_init(unsigned int cpu)
 	write_pen_release(-1);
 
 #ifdef CONFIG_ARM_TRUSTZONE
-	if (soc_is_exynos5420() && cpu >= 4)
-		__raw_writel(0x30, S5P_VA_SYSRAM_NS + 0x28 + ((cpu & 0x3) * 4));
-	else
+		if (!soc_is_exynos5420())
 		clear_boot_flag(cpu, HOTPLUG);
 #endif
 
@@ -130,6 +128,12 @@ static int exynos_power_up_cpu(unsigned int cpu)
 		void __iomem *common_cfg = EXYNOS_COMMON_CONFIGURATION(target_cluster);
 		void __iomem *l2_cfg = EXYNOS_L2_CONFIGURATION(target_cluster);
 		unsigned int lpi = __raw_readl(EXYNOS5420_LPI_MASK0);
+		unsigned int cgdis1 = __raw_readl(EXYNOS5420_SFR_AXI_CGDIS1_REG);
+
+		if (cgdis1 & EXYNOS5420_ACE_KFC) {
+			cgdis1 &= ~EXYNOS5420_ACE_KFC;
+			__raw_writel(cgdis1, EXYNOS5420_SFR_AXI_CGDIS1_REG);
+		}
 
 		if (lpi & (EXYNOS5420_ACE_KFC | EXYNOS5420_ATB_KFC)) {
 			lpi &= ~(EXYNOS5420_ACE_KFC | EXYNOS5420_ATB_KFC);
@@ -160,7 +164,6 @@ static int exynos_power_up_cpu(unsigned int cpu)
 #ifdef CONFIG_ARM_TRUSTZONE
 			__raw_writel(virt_to_phys(exynos4_secondary_startup), S5P_VA_SYSRAM_NS + 0x1C);
 			__raw_writel(virt_to_phys(exynos4_secondary_startup), S5P_VA_SYSRAM_NS + 0xE0);
-			__raw_writel(0x1, S5P_VA_SYSRAM_NS + 0x28 + ((cpu & 0x3) * 4));
 #endif
 		}
 		__raw_writel(EXYNOS_CORE_LOCAL_PWR_EN, power_base);
@@ -217,6 +220,8 @@ int __cpuinit boot_secondary(unsigned int cpu, struct task_struct *idle)
 			exynos_smc(SMC_CMD_CPU1BOOT, 0, 0, 0);
 		else if (soc_is_exynos4412())
 			exynos_smc(SMC_CMD_CPU1BOOT, cpu, 0, 0);
+				else if (soc_is_exynos5420() && cpu >= 4)
+			exynos_smc(SMC_CMD_CPU1BOOT, cpu, 0, 0);
 #endif
 		__raw_writel(virt_to_phys(exynos4_secondary_startup),
 			cpu_boot_info[cpu].boot_base);
@@ -225,8 +230,6 @@ int __cpuinit boot_secondary(unsigned int cpu, struct task_struct *idle)
 				S5P_VA_SYSRAM_NS + 0xE0);
 			__raw_writel(virt_to_phys(exynos4_secondary_startup),
 				S5P_VA_SYSRAM_NS + 0x8);
-			__raw_writel(0x1,
-				S5P_VA_SYSRAM_NS + 0x28 + ((cpu & 0x3) * 4));
 		}
 
 #ifdef CONFIG_WATCHDOG
@@ -244,11 +247,6 @@ int __cpuinit boot_secondary(unsigned int cpu, struct task_struct *idle)
 
 		udelay(10);
 	}
-
-#ifdef CONFIG_ARM_TRUSTZONE
-	if (soc_is_exynos5420() && cpu >= 4)
-		__raw_writel(0x30, S5P_VA_SYSRAM_NS + 0x28 + ((cpu & 0x3) * 4));
-#endif
 
 	spin_unlock(&boot_lock);
 
