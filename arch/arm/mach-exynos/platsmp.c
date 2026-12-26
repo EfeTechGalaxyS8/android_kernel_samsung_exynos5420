@@ -220,8 +220,6 @@ int __cpuinit boot_secondary(unsigned int cpu, struct task_struct *idle)
 			exynos_smc(SMC_CMD_CPU1BOOT, 0, 0, 0);
 		else if (soc_is_exynos4412())
 			exynos_smc(SMC_CMD_CPU1BOOT, cpu, 0, 0);
-				else if (soc_is_exynos5420() && cpu >= 4)
-			exynos_smc(SMC_CMD_CPU1BOOT, cpu, 0, 0);
 #endif
 		__raw_writel(virt_to_phys(exynos4_secondary_startup),
 			cpu_boot_info[cpu].boot_base);
