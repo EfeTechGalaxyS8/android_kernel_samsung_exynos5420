@@ -224,16 +224,11 @@ int __cpuinit boot_secondary(unsigned int cpu, struct task_struct *idle)
 		__raw_writel(virt_to_phys(exynos4_secondary_startup),
 			cpu_boot_info[cpu].boot_base);
 		if (soc_is_exynos5420() && cpu >= 4) {
-			unsigned int intr_spread;
-
-			__raw_writel(virt_to_phys(exynos4_secondary_startup),
+		
+		    __raw_writel(virt_to_phys(exynos4_secondary_startup),
 				S5P_VA_SYSRAM_NS + 0x24);
 			__raw_writel(0xFCBA0D10,
 				S5P_VA_SYSRAM_NS + 0x20);
-
-			intr_spread = __raw_readl(EXYNOS5410_ARM_INTR_SPREAD_ENABLE);
-			intr_spread |= (0x1 << cpu);
-			__raw_writel(intr_spread, EXYNOS5410_ARM_INTR_SPREAD_ENABLE);
 		}
 
 #ifdef CONFIG_WATCHDOG
