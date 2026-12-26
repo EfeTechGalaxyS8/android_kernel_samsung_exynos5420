@@ -220,6 +220,14 @@ int __cpuinit boot_secondary(unsigned int cpu, struct task_struct *idle)
 #endif
 		__raw_writel(virt_to_phys(exynos4_secondary_startup),
 			cpu_boot_info[cpu].boot_base);
+		if (soc_is_exynos5420() && cpu >= 4) {
+			__raw_writel(virt_to_phys(exynos4_secondary_startup),
+				S5P_VA_SYSRAM_NS + 0xE0);
+			__raw_writel(virt_to_phys(exynos4_secondary_startup),
+				S5P_VA_SYSRAM_NS + 0x8);
+			__raw_writel(0x1,
+				S5P_VA_SYSRAM_NS + 0x28 + ((cpu & 0x3) * 4));
+		}
 
 #ifdef CONFIG_WATCHDOG
 		if (soc_is_exynos5250())
