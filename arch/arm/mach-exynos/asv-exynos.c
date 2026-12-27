@@ -56,7 +56,7 @@ static inline unsigned int apply_efeasv_voltage(enum asv_type_id target_type,
 
 	if (target_type == ID_ARM) {
 		total_uv = arm_uv_uv;
-		if (target_freq < 1900000 && efe_cpu_load < race_load_thresh) {
+		if (target_freq < 2000000 && efe_cpu_load < race_load_thresh) {
 			total_uv += race_to_sleep_uv;
 			race_sleep_hits++;
 		}
