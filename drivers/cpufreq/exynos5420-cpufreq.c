@@ -459,25 +459,25 @@ static const unsigned int asv_voltage_5420_CA15[CPUFREQ_LEVEL_END_CA15] = {
 	1200000,	/* L1  2300 */
 	1200000,	/* L2  2200 */
 	1200000,	/* L3  2100 */
-	1200000,	/* L4  2000 */
-	1200000,	/* L5  1900 */
-	1200000,	/* L6  1800 */
-	1200000,	/* L7  1700 */
-	1200000,	/* L8  1600 */
-	1100000,	/* L9  1500 */
-	1100000,	/* L10 1400 */
-	1100000,	/* L11 1300 */
-	1000000,	/* L12 1200 */
-	1000000,	/* L13 1100 */
-	1000000,	/* L14 1000 */
-	1000000,	/* L15  900 */
-	 900000,	/* L16  800 */
-	 900000,	/* L17  700 */
-	 900000,	/* L18  600 */
-	 900000,	/* L19  500 */
-	 900000,	/* L20  400 */
-	 900000,	/* L21  300 */
-	 900000,	/* L22  200 */
+	1125000,	/* L4  2000 */
+	1080000,	/* L5  1900 */
+	1025000,	/* L6  1800 */
+	1000000,	/* L7  1700 */
+	 975000,	/* L8  1600 */
+	 940000,	/* L9  1500 */
+	 910000,	/* L10 1400 */
+	 885000,	/* L11 1300 */
+	 850000,	/* L12 1200 */
+	 830000,	/* L13 1100 */
+	 810000,	/* L14 1000 */
+	 800000,	/* L15  900 */
+	 800000,	/* L16  800 */
+	 800000,	/* L17  700 */
+	 800000,	/* L18  600 */
+	 800000,	/* L19  500 */
+	 800000,	/* L20  400 */
+	 800000,	/* L21  300 */
+	 800000,	/* L22  200 */
 };
 
 /*
@@ -489,15 +489,15 @@ static const unsigned int asv_voltage_5420_CA15[CPUFREQ_LEVEL_END_CA15] = {
 static const unsigned int exynos5420_max_op_freq_b_evt0[NR_CPUS + 1] = {
 	UINT_MAX,
 #ifdef CONFIG_EXYNOS5_MAX_CPU_HOTPLUG
-	2200000,
-	2200000,
-	2200000,
-	2200000,
+	2000000,
+	2000000,
+	2000000,
+	2000000,
 #else
-	2200000,
-	2200000,
-	2200000,
-	2200000,
+	2000000,
+	2000000,
+	2000000,
+	2000000,
 #endif
 };
 
@@ -526,7 +526,7 @@ static int exynos5420_bus_table_CA15[CPUFREQ_LEVEL_END_CA15] = {
 	800000,	/* 2.2 GHz */
 	800000,	/* 2.1 GHz */
 	800000,	/* 2.0 GHz */
-	733000,	/* 1.9 GHz */
+	800000,	/* 1.9 GHz */
 	733000,	/* 1.8 GHz */
 	733000,	/* 1.7 MHz */
 	733000,	/* 1.6 GHz */
@@ -919,10 +919,12 @@ static void __init set_volt_table_CA15(void)
 
 	exynos5420_freq_table_CA15[L0].frequency = CPUFREQ_ENTRY_INVALID;
 	exynos5420_freq_table_CA15[L1].frequency = CPUFREQ_ENTRY_INVALID;
+	exynos5420_freq_table_CA15[L2].frequency = CPUFREQ_ENTRY_INVALID;
+	exynos5420_freq_table_CA15[L3].frequency = CPUFREQ_ENTRY_INVALID;
 #ifdef CONFIG_EXYNOS5_MAX_CPU_HOTPLUG
-	max_support_idx_CA15 = L2;
+	max_support_idx_CA15 = L4;
 #else
-	max_support_idx_CA15 = L2;
+	max_support_idx_CA15 = L4;
 #endif
 
 	min_support_idx_CA15 = L16;
