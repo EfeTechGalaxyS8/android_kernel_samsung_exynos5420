@@ -21,10 +21,10 @@
 extern unsigned int efe_cpu_load;
 
 static int efeasv_enable = 1;
-static unsigned int arm_uv_uv = 12500;
-static unsigned int race_to_sleep_uv = 12500;
+static unsigned int arm_uv_uv = 6250;
+static unsigned int race_to_sleep_uv = 6250;
 static unsigned int race_load_thresh = 65;
-static unsigned int gpu_uv_uv = 0;
+static unsigned int gpu_uv_uv = 6250;
 static unsigned int mif_uv_uv = 0;
 static unsigned int race_sleep_hits = 0;
 
