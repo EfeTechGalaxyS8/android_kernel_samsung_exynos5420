@@ -85,10 +85,10 @@
 
 #define HOT_NORMAL_TEMP		95
 #define HOT_CRITICAL_TEMP	110
-#define MEM_TH_TEMP1		75
-#define MEM_TH_TEMP2		85
-#define GPU_TH_TEMP1		90
-#define GPU_TH_TEMP2		95
+#define MEM_TH_TEMP1		80
+#define MEM_TH_TEMP2		90
+#define GPU_TH_TEMP1		92
+#define GPU_TH_TEMP2		96
 #define GPU_TH_TEMP3		100
 #define GPU_TH_TEMP4		105
 #define GPU_TH_TEMP5		110
@@ -104,15 +104,15 @@
 #define THRESH_LEVE3_SHIFT	24
 
 #define GAP_WITH_RISE		2
-#define MAX_FREQ		2300
+#define MAX_FREQ		2000
 #define MIN_FREQ		400
 
 /* EfeThermal Custom Parameters */
 static int efethermal_enable = 1;
 static int velocity_spike_c = 4;
 static int velocity_boost_c = 4;
-static int thermal_stop_temp = 83;
-static int thermal_resume_temp = 75;
+static int thermal_stop_temp = 86;
+static int thermal_resume_temp = 78;
 static int thermal_min_adj = 500;
 static uint32_t therm_stop_count = 0;
 
@@ -844,7 +844,7 @@ reported_temp = max;
 */
 if (efethermal_enable && prev_cpu_temp > 0) {
 delta_temp = max - prev_cpu_temp;
-if (delta_temp >= velocity_spike_c && max >= 65)
+if (delta_temp >= velocity_spike_c && max >= 78)
 reported_temp = max + velocity_boost_c;
 }
 prev_cpu_temp = max;
