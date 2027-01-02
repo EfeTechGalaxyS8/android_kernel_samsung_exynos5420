@@ -419,6 +419,11 @@ static void exynos5420_set_asv_info_mif(struct asv_info *asv_inform, bool show_v
 		asv_inform->asv_volt[i].asv_value =
 			exynos5420_apply_volt_offset(mif_asv_volt_info_evt1[i][target_asv_grp_nr + 1], ID_MIF);
 #endif
+		if (asv_inform->asv_volt[i].asv_value > 875000) {
+			asv_inform->asv_volt[i].asv_value -= 25000;
+			if (asv_inform->asv_volt[i].asv_value < 875000)
+				asv_inform->asv_volt[i].asv_value = 875000;
+		}
 	}
 
 	if (show_value) {
